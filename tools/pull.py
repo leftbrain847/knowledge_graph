@@ -26,6 +26,9 @@ LIMITS = {"together": 20, "event_links": 2, "grave_links": 3, "illness_links": 2
 PRIZES = {"Q38104": "Nobel Prize in Physics", "Q44585": "Nobel Prize in Chemistry", "Q80061": "Nobel Prize in Physiology or Medicine", "Q35637": "Nobel Peace Prize",
           "Q37922": "Nobel Prize in Literature", "Q28835": "Fields Medal", "Q185667": "Turing Award", "Q188184": "Abel Prize", "Q28003": "Copley Medal", "Q845333": "Wolf Prize in Physics", "Q915604": "Wolf Prize in Mathematics"}
 FAMOUS = {"jobs": ["Q169470", "Q593644", "Q170790", "Q11063", "Q864503", "Q205375", "Q82594", "Q520549", "Q2374149", "Q3621491", "Q901", "Q81096", "Q39631", "Q4964182", "Q3126128", "Q350979", "Q2055046"], "sitelinks": 35}   # physicist, chemist, mathematician, astronomer, biologist, inventor, computer scientist, geologist, botanist, archaeologist, scientist, engineer, physician, philosopher, geneticist, zoologist, physiologist
+# A listed job is not enough: Wikidata also lists one for presidents, painters and killers. The description itself has to name a science job, and not a crime.
+SCIENCE = re.compile(r"ologist|physic|chemi|mathemat|astronom|astrophys|cosmolog|scien|engineer|invent|botan|statistic|logician|naturalist|natural philos|philosoph|anatom|surgeon|medic|geneticist|explorer|geograph|polymath|programmer|psychiatr|metallurg|virolog|nurse|researcher|geodes|crystallograph|alchem", re.I)
+CRIME = re.compile(r"killer|murder|war crim|crimes against|terroris|perpetrator|nazi (politician|ss|physician|doctor|officer|figure)|holocaust denier", re.I)
 WINNER_SITELINKS = 10
 FLIGHTS = {"astronaut": "Q11631", "kinds": ["Q752783", "Q18201623", "Q2133344"], "sitelinks": 10}    # human spaceflight, space station expedition, space mission
 STORY_PEOPLE = ["Jan Hendrik Schön", "Victor Ninov", "Valentina Tereshkova"]          # must be in, whatever the rules say
@@ -119,7 +122,9 @@ def main():
     people = {q for q, k in kind.items() if k == "person"}; print("people from things", len(people))
     pz = " ".join("wd:" + q for q in PRIZES); jobs = " ".join("wd:" + q for q in FAMOUS["jobs"]); trips = " ".join("wd:" + q for q in FLIGHTS["kinds"])
     people |= {r["x"] for r in ask(f"SELECT DISTINCT ?x WHERE {{ VALUES ?a {{ {pz} }} ?x wdt:P166 ?a ; wdt:P31 wd:Q5 ; wikibase:sitelinks ?s . FILTER(?s >= {WINNER_SITELINKS}) }}")}; print("with prize winners", len(people))
-    people |= {r["x"] for r in ask(f"SELECT DISTINCT ?x WHERE {{ VALUES ?o {{ {jobs} }} ?x wdt:P106 ?o ; wdt:P31 wd:Q5 ; wikibase:sitelinks ?s . FILTER(?s >= {FAMOUS['sitelinks']}) }}")}; print("with famous scientists", len(people))
+    known = [r["x"] for r in ask(f"SELECT DISTINCT ?x WHERE {{ VALUES ?o {{ {jobs} }} ?x wdt:P106 ?o ; wdt:P31 wd:Q5 ; wikibase:sitelinks ?s . FILTER(?s >= {FAMOUS['sitelinks']}) }}")]
+    known = over(known, "?x schema:description ?l . FILTER(LANG(?l) = 'en')", "?x ?l", 1500)
+    people |= {r["x"] for r in known if SCIENCE.search(r["l"]) and not CRIME.search(r["l"])}; print("with famous scientists", len(people))
     for r in ask(f"SELECT DISTINCT ?m ?x WHERE {{ VALUES ?c {{ {trips} }} ?m wdt:P31/wdt:P279* ?c ; wdt:P1029 ?x ; wikibase:sitelinks ?s . ?x wdt:P106 wd:{FLIGHTS['astronaut']} ; wdt:P31 wd:Q5 . FILTER(?s >= {FLIGHTS['sitelinks']}) }}"):
         if kind.setdefault(r["m"], "mission") == "mission": people.add(r["x"]); links.add((r["x"], "flew_on", r["m"], None))
     print("with astronauts", len(people))
