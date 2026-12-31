@@ -1,15 +1,17 @@
-# PROJECT_NAME
+# Knowledge Graph
 
-One line: what this does and who it's for.
+Build a question by tapping ("elements that were found by a person who studied under a person who found an element") and see the answer with the links that prove it. The engine (`src/engine.mjs`) knows nothing about science, so another world can use it.
+
+`src/science.mjs` is a **hand-written starter set** of well-known facts, with no source per fact yet and its own IDs. Next: replace it with a capped pull from Wikidata.
 
 ## Run
 ```
-# exact commands from a clean clone
+node build.mjs   # writes web/knowledge_graph.html; open it in a browser
 ```
 
 ## Test
 ```
-# exact test command (CI runs the same thing)
+node --test
 ```
 
 ## Deployed

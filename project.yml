@@ -1,8 +1,8 @@
-# Read nightly by leftbrain847/index. /new-project fills this in; edit any time.
-theme: ""             # one of the index's config.themes
-tags: []              # from the index's config.tags; new tags lowercase_with_underscores
-what: ""              # one line on what this is
-next: ""              # the next step
-active: false         # true pulls this repo's tasks into J's queue
-public: false         # informational; each sprint day's snapshot decides publishing
+# Read nightly by leftbrain847/index. Edit any time.
+theme: "learning"
+tags: [data_engineering]
+what: "A small Wikidata-style knowledge graph: build a question by tapping and follow the links between discoveries and people"
+next: "Replace the hand-written starter set with a capped pull from Wikidata (new address: query-next.wikidata.org)"
+active: false
+public: true          # J, 2026-12-30: for the public agentic builds page
 settings_done: false  # J sets the repo settings listed in CLAUDE.md, then this flips to true
