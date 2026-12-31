@@ -39,7 +39,7 @@ button,input{font:inherit;color:inherit;border:0;background:none;padding:0}butto
 .q{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:0 8px;width:100%;min-height:44px;padding:7px 10px;border-radius:10px;font:16px/1.3 var(--story)}.q em{font:14px var(--font);color:var(--muted);font-variant-numeric:tabular-nums}.q i{width:18px;height:18px;border:1.5px solid var(--c);border-radius:5px;display:grid;place-items:center}.q[aria-pressed=true]{background:var(--tile)}.q[aria-pressed=true] em{display:none}.q[aria-pressed=true] i{background:var(--c)}.q[aria-pressed=true] i::after{content:"";width:5px;height:9px;border:solid #121212;border-width:0 2px 2px 0;transform:translateY(-1.5px) rotate(45deg)}
 #list{flex:1 1 0;min-height:100px;overflow-y:auto;padding:2px 16px 14px;overscroll-behavior:contain}#pick:has(.qh[aria-expanded=true]) #list{min-height:62px}#pick:has(.sub:nth-child(6)) #list{min-height:72px}
 .it{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:0 12px;width:100%;padding:9px 0;align-items:center}.it i{width:8px;height:8px;border-radius:50%;background:var(--c)}.it strong,.it span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it strong{font:500 17px/1.4 var(--story)}.it em{font-style:normal;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}.it span{grid-column:2/4;color:var(--muted);font-size:14px}.reasons .it span{white-space:normal}.it[aria-pressed=true]{background:var(--tile);box-shadow:-10px 0 var(--tile),10px 0 var(--tile);border-radius:2px}.quiet{color:var(--muted);font-size:14px;margin:12px 0}
-#up.shut #ask{visibility:hidden}
+#up.shut>:not(.bar){visibility:hidden}
 @media(prefers-reduced-motion:reduce){#up{transition:none}}
 </style></head><body><div id="app">
 <section class="half" id="up" aria-label="The sentence"><div class="bar"><strong id="upT">Knowledge Graph</strong><button id="mode"></button><button class="link" id="undo">Undo</button><button class="link" id="other">Another</button><button class="link" id="clear">Clear</button></div><div id="ask"></div><div id="routes" role="group" aria-label="Which route the story takes"></div><p id="why"></p><div id="tale" aria-live="polite"></div></section>
@@ -109,7 +109,6 @@ const WORLD = {
   // At every joint of a thread the choice starts broad again, always in this order: [heading, the links under it].
   broad: [["Discoveries and work", ["found_by", "known_for", "written_by"]], ["Names and honors", ["named_after", "won"]], ["People", ["student_of", "worked_with", "shared_prize", "spouse", "child_of", "sibling_of", "influenced_by"]],
     ["Ideas", ["based_on", "part_of", "kind_of"]], ["Life, places and fields", ["took_part_in", "died_of", "buried_at", "is_on", "born_in", "is_in", "studied_at", "worked_at", "works_in"]]],
-  // How connections are laid out: sections start open or not, chips shown per line of connection before "Show more", how many more each tap adds, answers shown per question.
   // the verb on its own, forward and backward
   verb: { found_by: ["was discovered by", "discovered"], written_by: ["was written by", "wrote"], student_of: ["studied under", "taught"], child_of: ["was a child of", "was a parent of"], sibling_of: ["was a sibling of", "was a sibling of"], spouse: ["married", "married"],
     influenced_by: ["was influenced by", "influenced"], won: ["won", "was won by"], works_in: ["worked in", "was worked on by"], studied_at: ["studied at", "taught students like"], worked_at: ["worked at", "employed"], named_after: ["is named after", "gave a name to"],
@@ -399,7 +398,7 @@ function letGo(slots, park, gone = false) {
   while (l.length < 2) l.push(empty()); return l;
 }
 /** Height of the sentence at each stop of the divider. 0 is one line, 1 is all but the divider's own bar; in between it is never taller than what is in it, always keeps a little of the story, and always leaves the bottom half room for its list. */
-const heights = (o, { all, head, body }) => o.stops.map(x => Math.round(x === 0 ? o.line : Math.min(all - o.bar - (x === 1 ? 0 : o.list), x === 1 ? all : Math.min(head + body, Math.max(head + Math.min(o.story, body), x * all)))));
+const heights = (o, { all, head, body }) => o.stops.map(x => Math.round(x === 0 ? o.line : Math.min(all - o.bar - (x === 1 ? 0 : Math.min(o.list, o.share * all)), x === 1 ? all : Math.min(head + body, Math.max(head + Math.min(o.story, body), x * all)))));
 /** The next stop up or down that looks different from this one. */
 function step(h, at, by) { let n = at + by; while (n > 0 && n < h.length - 1 && h[n] === h[at]) n += by; return Math.max(0, Math.min(h.length - 1, n)); }
 /** Sections made from a kind (world.groups) act as kinds of their own, named "person/physicist". of: each item's sections. name: a section in words. base: back to the kind. */
@@ -421,8 +420,8 @@ function* rings(g, from) {
 }
 
 const g = load(WORLD, JSON.parse(document.getElementById("data").textContent)), $ = id => document.getElementById(id), K = WORLD.kinds, num = n => n.toLocaleString(), cap = s => s[0].toUpperCase() + s.slice(1);
-// Everything adjustable about the layout. at: the divider stop it opens on. divider: the share of the screen the sentence gets at each stop, then in pixels the least of the story to keep, the one-line sentence, the divider's own bar, and the least room to leave below it. rows, more: how many rows show, and how many a tap adds. facts: how many to show about a single thing. quiet: kinds left out of the list until asked for.
-const SHOW = { rows: 40, more: 80, at: 2, route: "widest", facts: 3, quiet: ["org", "field", "country"], divider: { stops: [0, 1 / 3, 1 / 2, 1], story: 72, line: 46, bar: 72, list: 170 } };
+// Everything adjustable about the layout. at: the divider stop it opens on. divider: the share of the screen the sentence gets at each stop, then in pixels the least of the story to keep, the one-line sentence, the divider's own bar, and the least room to leave below it (share: never more than this part of the screen). rows, more: how many rows show, and how many a tap adds. facts: how many to show about a single thing. quiet: kinds left out of the list until asked for.
+const SHOW = { rows: 40, more: 80, at: 2, route: "widest", facts: 3, quiet: ["org", "field", "country"], divider: { stops: [0, 1 / 3, 1 / 2, 1], story: 72, line: 46, bar: 72, list: 170, share: 0.3 } };
 const el = (tag, t, cls) => { const e = document.createElement(tag); if (t != null) e.textContent = t; if (cls) e.className = cls; return e; }, btn = (t, go, cls) => { const b = el("button", t, cls); b.type = "button"; b.onclick = go; return b; }, press = (b, on) => (b.setAttribute("aria-pressed", String(!!on)), b);
 const { of: inKind, base, name: many } = sections(WORLD, g.items);
 const catOf = k => WORLD.start.findIndex(x => x[1].includes(k)), hue = i => catOf(g.items[i].kind), weight = i => g.items[i].out.length + g.items[i].in.length, everyone = g.items.map(x => x.i).sort((a, b) => weight(b) - weight(a));
@@ -438,7 +437,7 @@ function real(slots) { const r = slots.map(s => s.item), set = s => s.item == nu
 const memo = new Map(), known = (a, b) => { const k = a + ">" + b; if (!memo.has(k)) memo.set(k, routes(g, a, b)); return memo.get(k); };
 const PLURAL = ["people", "matter and life", "ideas", "things in space", "things made and written", "moments and places"], be = s => s && s.item == null && (s.kind || s.cat != null) ? "How are" : "How is";
 const label = s => s.item != null ? noun(g, s.item, false) : s.kind ? many(s.kind) : s.cat != null ? PLURAL[s.cat] : "…";
-const lens = () => near != null || ask != null, plainView = () => { near = ask = null; view = empty(); $("s").value = ""; rows = SHOW.rows; };
+const lens = () => near != null || ask != null, plainView = () => { near = ask = null; view = empty(); $("s").value = ""; $("s").blur(); rows = SHOW.rows; };
 const go = n => { on = n; plainView(); draw(true); }, change = (s, top) => { slots[on] = s; draw(top); };
 const fresh = (sl, n) => { slots = sl; if (!sl.some(s => s.pin)) park = null; go(n); };
 /** Lets the pin go. gone: the pinned thing itself was removed. */
@@ -526,6 +525,6 @@ addEventListener("resize", place);
 $("clear").onclick = () => fresh([empty(), empty()], 0); const starts = WORLD.openers.map(p => p.map(n => everyone.find(i => g.items[i].name === n))).sort(() => Math.random() - 0.5); let turn = 0; $("other").onclick = () => { const kept = slots?.find(s => s.pin); if (!kept) return fresh(starts[turn++ % starts.length].map(i => ({ ...empty(), item: i })), 1); const from = kept.item ?? everyone.find(i => fitsSlot(i, kept)); for (let n = 0; n < famous.length; n++) { const to = famous[turn++ % famous.length]; if (to !== kept.item && !taken(slots, -1, park).has(to) && known(from, to)) return fresh([kept, { ...empty(), item: to }], 1); } };
 let wait; $("s").oninput = () => { clearTimeout(wait); wait = setTimeout(() => { rows = SHOW.rows; drawLow(true); }, 110); };
 // While the keyboard is up, the page shrinks to what is left and the sentence folds to one line, so the list stays in view.
-const V = window.visualViewport; let was = null; if (V) V.onresize = () => { $("app").style.height = V.height + "px"; scrollTo(0, 0); place(); }; $("s").onfocus = () => { if (matchMedia("(pointer:coarse)").matches && was == null) { was = at; move(0); } }; $("s").onblur = () => { if (was != null) { const w = was; was = null; setTimeout(() => { move(w); }, 150); } };
+const V = window.visualViewport; let was = null; if (V) V.onresize = () => { $("app").style.height = V.height + "px"; scrollTo(0, 0); place(); }; let unfoldSoon; $("s").onfocus = () => { clearTimeout(unfoldSoon); if (matchMedia("(pointer:coarse)").matches && was == null) { was = at; move(0); } }; $("s").onblur = () => { if (was != null) unfoldSoon = setTimeout(() => { const w = was; was = null; move(w); }, 150); };
 fresh([empty(), empty()], 0);
 </script></body></html>

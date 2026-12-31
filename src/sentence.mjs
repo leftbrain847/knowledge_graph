@@ -23,7 +23,7 @@ export function letGo(slots, park, gone = false) {
   while (l.length < 2) l.push(empty()); return l;
 }
 /** Height of the sentence at each stop of the divider. 0 is one line, 1 is all but the divider's own bar; in between it is never taller than what is in it, always keeps a little of the story, and always leaves the bottom half room for its list. */
-export const heights = (o, { all, head, body }) => o.stops.map(x => Math.round(x === 0 ? o.line : Math.min(all - o.bar - (x === 1 ? 0 : o.list), x === 1 ? all : Math.min(head + body, Math.max(head + Math.min(o.story, body), x * all)))));
+export const heights = (o, { all, head, body }) => o.stops.map(x => Math.round(x === 0 ? o.line : Math.min(all - o.bar - (x === 1 ? 0 : Math.min(o.list, o.share * all)), x === 1 ? all : Math.min(head + body, Math.max(head + Math.min(o.story, body), x * all)))));
 /** The next stop up or down that looks different from this one. */
 export function step(h, at, by) { let n = at + by; while (n > 0 && n < h.length - 1 && h[n] === h[at]) n += by; return Math.max(0, Math.min(h.length - 1, n)); }
 /** Sections made from a kind (world.groups) act as kinds of their own, named "person/physicist". of: each item's sections. name: a section in words. base: back to the kind. */

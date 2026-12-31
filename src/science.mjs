@@ -62,7 +62,6 @@ export const WORLD = {
   // At every joint of a thread the choice starts broad again, always in this order: [heading, the links under it].
   broad: [["Discoveries and work", ["found_by", "known_for", "written_by"]], ["Names and honors", ["named_after", "won"]], ["People", ["student_of", "worked_with", "shared_prize", "spouse", "child_of", "sibling_of", "influenced_by"]],
     ["Ideas", ["based_on", "part_of", "kind_of"]], ["Life, places and fields", ["took_part_in", "died_of", "buried_at", "is_on", "born_in", "is_in", "studied_at", "worked_at", "works_in"]]],
-  // How connections are laid out: sections start open or not, chips shown per line of connection before "Show more", how many more each tap adds, answers shown per question.
   // the verb on its own, forward and backward
   verb: { found_by: ["was discovered by", "discovered"], written_by: ["was written by", "wrote"], student_of: ["studied under", "taught"], child_of: ["was a child of", "was a parent of"], sibling_of: ["was a sibling of", "was a sibling of"], spouse: ["married", "married"],
     influenced_by: ["was influenced by", "influenced"], won: ["won", "was won by"], works_in: ["worked in", "was worked on by"], studied_at: ["studied at", "taught students like"], worked_at: ["worked at", "employed"], named_after: ["is named after", "gave a name to"],
