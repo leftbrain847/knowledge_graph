@@ -1,8 +1,8 @@
 # Read nightly by leftbrain847/index. Edit any time.
-theme: "learning"
-tags: [data_engineering]
-what: "A small Wikidata-style knowledge graph: build a question by tapping and follow the links between discoveries and people"
-next: "Add sources to each fact, papers, and a daily connect-the-two puzzle; then the private ideas graph on the same engine"
+theme: "data"
+tags: [data_engineering, visualization]
+what: "How is the zipper connected to Uranus? Pick any two things in science and read the chain of real links between them"
+next: "A much bigger world from Wikidata"
 active: false
 public: true          # J, 2026-12-30: for the public agentic builds page
 settings_done: false  # J sets the repo settings listed in CLAUDE.md, then this flips to true

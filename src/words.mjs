@@ -71,9 +71,11 @@ export function tell(g, root, path, long = 3) {
     const [pre, post] = t.split("@"); out.push(pre, { i: f.to }); if (post) out.push(post); if (f.year) out.push(` in ${sayYear(f.year)}`); if (f.withdrawn) out.push(" (since withdrawn)"); at = f.to; });
   out.push("."); return out;
 }
+/** Names the prize two people won in the same year. */
+function prizeWith(g, i, f) { const theirs = g.items[f.to].out.filter(x => x.p === "won"), w = g.items[i].out.find(x => x.p === "won" && x.year === f.year && theirs.some(y => y.to === x.to && y.year === x.year)); return w ? `won the ${w.year} ${g.items[w.to].name} alongside` : g.world.verb.shared_prize[0]; }
 /** What can follow an item, broad first: [heading, count, [[verb, links], ...]], always in the world's own order. */
 export function joints(g, i, skip = []) {
   const it = g.items[i], by = {};
-  for (const [side, back] of [[it.out, false], [it.in, true]]) for (const f of side) if (!skip.includes(f.to)) { const v = f.p === "found_by" ? (back ? foundVerb(g, g.items[f.to].kind) : "was " + foundVerb(g, it.kind) + " by") : g.world.verb[f.p][back ? 1 : 0]; ((by[f.p] ||= {})[v] ||= []).push({ ...f, back }); }
+  for (const [side, back] of [[it.out, false], [it.in, true]]) for (const f of side) if (!skip.includes(f.to)) { const v = f.p === "shared_prize" ? prizeWith(g, i, f) : f.p === "found_by" ? (back ? foundVerb(g, g.items[f.to].kind) : "was " + foundVerb(g, it.kind) + " by") : g.world.verb[f.p][back ? 1 : 0]; ((by[f.p] ||= {})[v] ||= []).push({ ...f, back }); }
   return g.world.broad.map(([t, ps]) => { const vs = ps.flatMap(p => Object.entries(by[p] || {})); vs.forEach(v => v[1].sort((a, b) => g.items[b.to].out.length + g.items[b.to].in.length - g.items[a.to].out.length - g.items[a.to].in.length)); return [t, vs.reduce((n, v) => n + v[1].length, 0), vs]; }).filter(x => x[1]);
 }
