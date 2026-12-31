@@ -5,6 +5,16 @@ export const filled = s => s.item != null || s.cat != null;
 const loose = l => l.filter(filled).map(s => ({ ...s, pin: false }));
 /** Puts one thing in slot on, then moves to the first blank slot. moved: false when nothing is blank, so you stay and can keep swapping. */
 export function put(slots, on, s) { const l = slots.map((x, n) => n === on ? s : x), blank = l.findIndex(x => !filled(x)); return { slots: l, on: blank < 0 ? on : blank, moved: blank >= 0 }; }
+/** The same slot, narrowed to a category or type. With no category it is itself again. A pin stays on. */
+export const narrow = (s, cat, kind) => ({ ...s, item: cat == null ? s.item : null, cat, kind });
+/** What the sentence already uses, so the list never offers it twice: every other slot, and what a pin set aside. */
+export const taken = (slots, on, park) => new Set([...slots.filter((_, n) => n !== on), ...(park?.before || []), ...(park?.after || [])].map(s => s.item).filter(i => i != null));
+/** A told story as pieces to print. A name takes the punctuation right after it (mark), so the two never split across lines, and starts with a capital after a full stop (first). */
+export const pieces = told => told.flatMap((x, z) => {
+  const prev = told[z - 1], next = told[z + 1], lead = s => typeof s === "string" && /^[.,]/.test(s);
+  if (typeof x === "string") { const t = prev && typeof prev !== "string" && lead(x) ? x.slice(1) : x; return t ? [t] : []; }
+  return [{ i: x.i, first: !z || (typeof prev === "string" && /\.\s$/.test(prev)), mark: lead(next) ? next[0] : "" }];
+});
 /** What a pin sets aside. The pinned thing takes the slots from a up to b (the same number when it was found in the gap before slot a). */
 export const aside = (slots, park, a, b) => ({ before: [...(park?.before || []), ...loose(slots.slice(0, a))], after: loose(slots.slice(b)) });
 /** Lets the pin go: what was before it returns in front, and what was added since stays after it (or, if nothing was, what used to follow). gone: the pinned thing itself was removed. */
@@ -12,8 +22,8 @@ export function letGo(slots, park, gone = false) {
   const n = slots.findIndex(s => s.pin), since = loose(slots.slice(n + 1)), l = [...(park?.before || []), ...(gone ? [] : loose([slots[n]])), ...(since.length ? since : park?.after || [])];
   while (l.length < 2) l.push(empty()); return l;
 }
-/** Height of the sentence at each stop of the divider. 0 is one line, 1 is all but the divider's own bar; in between it is never taller than what is in it, and always keeps a little of the story. */
-export const heights = (o, { all, head, body }) => o.stops.map(x => Math.round(x === 0 ? o.line : Math.min(all - o.bar, x === 1 ? all : Math.min(head + body, Math.max(head + Math.min(o.story, body), x * all)))));
+/** Height of the sentence at each stop of the divider. 0 is one line, 1 is all but the divider's own bar; in between it is never taller than what is in it, always keeps a little of the story, and always leaves the bottom half room for its list. */
+export const heights = (o, { all, head, body }) => o.stops.map(x => Math.round(x === 0 ? o.line : Math.min(all - o.bar - (x === 1 ? 0 : o.list), x === 1 ? all : Math.min(head + body, Math.max(head + Math.min(o.story, body), x * all)))));
 /** The next stop up or down that looks different from this one. */
 export function step(h, at, by) { let n = at + by; while (n > 0 && n < h.length - 1 && h[n] === h[at]) n += by; return Math.max(0, Math.min(h.length - 1, n)); }
 /** Sections made from a kind (world.groups) act as kinds of their own, named "person/physicist". of: each item's sections. name: a section in words. base: back to the kind. */

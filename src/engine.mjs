@@ -150,6 +150,6 @@ export function search(g, text) {
   const words = plain(text).split(/\s+/).filter(Boolean); if (!words.length) return [];
   g.plain ||= g.items.map(it => [plain(it.name), plain(it.about)]); const hit = [];
   g.items.forEach((it, i) => { const [n, d] = g.plain[i]; if (!words.every(w => n.includes(w) || d.includes(w))) return;
-    const at = n.indexOf(words.join(" ")), rank = at === 0 ? 0 : at > 0 && n[at - 1] === " " ? 1 : words.every(w => n.includes(w)) ? 2 : 3; hit.push([rank, -(it.out.length + it.in.length), it]); });
+    const at = n.indexOf(words.join(" ")), rank = at === 0 && n.length === words.join(" ").length ? -1 : at === 0 ? 0 : at > 0 && n[at - 1] === " " ? 1 : words.every(w => n.includes(w)) ? 2 : 3; hit.push([rank, -(it.out.length + it.in.length), it]); });
   return hit.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(h => h[2]);
 }
