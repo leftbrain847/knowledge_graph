@@ -20,6 +20,9 @@ FOUND_ONLY = {"invention", "phenomenon"}                      # a namesake alone
 BOTH = {"spouse", "sibling_of", "worked_with", "shared_prize"}       # true in both directions
 NOT_ILLNESS = {"Q10737", "Q55588906"}                          # not something to browse by, or not an illness at all
 LEAST = {"invention": 5, "disease": 3, "theory": 3, "chemical": 3, "observatory": 3, "algorithm": 2, "unit": 2, "math": 2}   # Wikipedias and sister sites a thing needs, so one museum's pots stay out
+MISFILED = {"Q2849638", "Q42423530", "Q2872612", "Q4135593", "Q4949837", "Q73", "Q992460", "Q7706512", "Q115800107", "Q3753782"}   # filed as a disease, theory, experiment or invention, but a bone joint, a snail, film tricks, a chat protocol, an anthem, Bible scholarship, and two abuses of people
+NOT_TRUE = {("Q27997172", "Q317521"), ("Q498144", "Q316583")}                          # links Wikidata has wrong: Aristotle's biology was not worked out by Elon Musk, and the Christofides algorithm's Serdyukov is a mathematician, not the politician
+MEET = {"student_of": 15, "worked_with": 60, "spouse": 60}     # they have to have been alive at the same time, and the second born at most this many years after the first
 NOT_UNITS = {"Q167", "Q2111"}                                 # pi and the speed of light
 YEARS = {"person": ["P569"], "mission": ["P619"], "asteroid": ["P575"], "work": ["P577"], "org": ["P571"], "observatory": ["P571"], "prize": ["P571"]}   # anything else: P575
 LIMITS = {"together": 20, "event_links": 2, "grave_links": 3, "illness_links": 2, "crater_people": 1, "generations": 12, "teacher_sitelinks": 4, "asteroids": 1200, "works": 1200, "works_sitelinks": 10, "org_links": 4, "field_links": 5, "influence_sitelinks": 20, "influence_steps": 2, "finds": 12, "about": 160}   # finds: inventions kept per person, so one dig full of pots is not a career; about: longest description
@@ -33,9 +36,15 @@ CRIME = re.compile(r"killer|murder|war crim|crimes against|terroris|perpetrator|
 NOT_SCIENCE = re.compile(r"conspiracy|anti-?semit|scientific racism|pejorative|pseudohistor|great replacement", re.I)
 WINNER_SITELINKS = 10
 FLIGHTS = {"astronaut": "Q11631", "kinds": ["Q752783", "Q18201623", "Q2133344"], "sitelinks": 10}    # human spaceflight, space station expedition, space mission
+NOT_FLOWN = re.compile(r"cancel|contingency|planned|proposed|never flew|unflown", re.I)
 STORY_PEOPLE = ["Jan Hendrik Schön", "Victor Ninov", "Valentina Tereshkova", "Florence Nightingale"]          # must be in, whatever the rules say
 PREFIX = "".join(f"PREFIX {k}: <{v}> " for k, v in {"wd": "http://www.wikidata.org/entity/", "wdt": "http://www.wikidata.org/prop/direct/", "p": "http://www.wikidata.org/prop/",
     "ps": "http://www.wikidata.org/prop/statement/", "pq": "http://www.wikidata.org/prop/qualifier/", "schema": "http://schema.org/", "rdfs": "http://www.w3.org/2000/01/rdf-schema#", "wikibase": "http://wikiba.se/ontology#"}.items())
+
+
+def patience(wait, asked):
+    """Seconds to wait: ours, or what the server asked for if that is longer."""
+    return max(wait, int(asked)) if str(asked or "").isdigit() else wait
 
 
 def ask(query):
@@ -51,7 +60,7 @@ def ask(query):
         except urllib.error.HTTPError as e:
             if wait is None or e.code not in (429, 500, 502, 503, 504):
                 raise RuntimeError(e.read()[:400].decode()) from e
-            time.sleep(wait)
+            time.sleep(patience(wait, e.headers.get("Retry-After")))
 
 
 def over(ids, body, head, size=2500):
@@ -86,16 +95,25 @@ def mend(texts, what="descriptions"):
     for i in range(0, len(bad), 50):
         q = urllib.parse.urlencode({"action": "wbgetentities", "ids": "|".join(bad[i:i + 50]), "props": what, "languages": "en", "format": "json", "maxlag": 5})
         found = {}
-        for wait in (30, 90, None):                             # when told to slow down, wait as long as asked, then give up
-            try: found = json.load(urllib.request.urlopen(urllib.request.Request(API + "?" + q, None, {"User-Agent": AGENT}), timeout=60)).get("entities", {}); break
-            except urllib.error.HTTPError as e:
-                if wait is None or e.code != 429: print("could not mend", what, e.code); break
-                time.sleep(max(wait, int(e.headers.get("Retry-After") or 0) if str(e.headers.get("Retry-After")).isdigit() else 0))
+        for wait in (30, 90, None):                             # busy or told to slow down: wait as long as asked, then give up
+            try:
+                got = json.load(urllib.request.urlopen(urllib.request.Request(API + "?" + q, None, {"User-Agent": AGENT}), timeout=60)); found = got.get("entities", {})
+                if "error" not in got: break
+                why, asked = got["error"].get("code"), None
+                if why != "maxlag": wait = None
+            except urllib.error.HTTPError as e: why, asked = e.code, e.headers.get("Retry-After"); wait = wait if e.code in (429, 503) else None
+            if wait is None: print("could not mend", what, why); break
+            time.sleep(patience(wait, asked))
         for x, e in found.items():
             if "en" in e.get(what, {}): texts[x] = unicodedata.normalize("NFKC", e[what]["en"]["value"])
         time.sleep(1)
+    if what == "descriptions" and (ROOT / "src" / "world.json").exists():       # refused: use the last good copy, if there is one
+        last = {f"Q{i[0]}": i[4] for i in json.loads((ROOT / "src" / "world.json").read_text())["items"]}
+        for q in bad:
+            if "\ufffd" in texts[q] and last.get(q) and "\ufffd" not in last[q]: texts[q] = last[q]
     left = [q for q in bad if "\ufffd" in texts[q]]
     for q in left: del texts[q]
+    if left: print("dropped, still broken:", what, left)
     if bad: print("mended", len(bad) - len(left), "of", len(bad), what)
 
 
@@ -106,7 +124,7 @@ def main():
         path = "wdt:P31" if k in DIRECT else "wdt:P31/wdt:P279*"; other = "" if k in FOUND_ONLY else "UNION { ?x wdt:P138 ?h }"
         rows = ask(f"SELECT ?x ?s (COUNT(DISTINCT ?h) AS ?n) (SAMPLE(?h) AS ?who) WHERE {{ VALUES ?c {{ {cs} }} ?x {path} ?c . {{ ?x wdt:P61 ?h }} {other} ?h wdt:P31 wd:Q5 . ?x wikibase:sitelinks ?s }} GROUP BY ?x ?s")
         rows.sort(key=lambda r: -int(r["s"]) - LIMITS["together"] * (int(r["n"]) > 1))      # things that join two people make the best links
-        rows = [r for r in rows if r["x"] not in kind and r["x"] not in NOT_UNITS | NOT_ILLNESS and int(r["s"]) >= LEAST.get(k, 1)]
+        rows = [r for r in rows if r["x"] not in kind and r["x"] not in NOT_UNITS | NOT_ILLNESS | MISFILED and int(r["s"]) >= LEAST.get(k, 1)]
         if k == "invention":
             count, few = collections.Counter(), []
             for r in rows:
@@ -129,7 +147,10 @@ def main():
     known = [r["x"] for r in ask(f"SELECT DISTINCT ?x WHERE {{ VALUES ?o {{ {jobs} }} ?x wdt:P106 ?o ; wdt:P31 wd:Q5 ; wikibase:sitelinks ?s . FILTER(?s >= {FAMOUS['sitelinks']}) }}")]
     known = over(known, "?x schema:description ?l . FILTER(LANG(?l) = 'en')", "?x ?l", 1500)
     people |= {r["x"] for r in known if SCIENCE.search(r["l"]) and not CRIME.search(r["l"])}; print("with famous scientists", len(people))
-    for r in ask(f"SELECT DISTINCT ?m ?x WHERE {{ VALUES ?c {{ {trips} }} ?m wdt:P31/wdt:P279* ?c ; wdt:P1029 ?x ; wikibase:sitelinks ?s . ?x wdt:P106 wd:{FLIGHTS['astronaut']} ; wdt:P31 wd:Q5 . FILTER(?s >= {FLIGHTS['sitelinks']}) }}"):
+    crew = ask(f"SELECT DISTINCT ?m ?x WHERE {{ VALUES ?c {{ {trips} }} ?m wdt:P31/wdt:P279* ?c ; wdt:P1029 ?x ; wikibase:sitelinks ?s . ?x wdt:P106 wd:{FLIGHTS['astronaut']} ; wdt:P31 wd:Q5 . FILTER(?s >= {FLIGHTS['sitelinks']}) }}")
+    flew = {r["x"] for prop in ("P619", "P580") for r in over({r["m"] for r in crew}, f"?x wdt:{prop} ?d . FILTER(?d < NOW())", "?x")}      # a crew was named for some flights that never left
+    flew -= {r["x"] for r in over(flew, "?x schema:description ?l . FILTER(LANG(?l) = 'en')", "?x ?l") if NOT_FLOWN.search(r["l"])}
+    for r in [r for r in crew if r["m"] in flew]:
         if kind.setdefault(r["m"], "mission") == "mission": people.add(r["x"]); links.add((r["x"], "flew_on", r["m"], None))
     print("with astronauts", len(people))
     edge = people
@@ -171,7 +192,7 @@ def main():
     for prop, name in (("P3373", "sibling_of"), ("P1327", "worked_with"), ("P3342", "worked_with"), ("P451", "worked_with")): pull(prop, name, False, people)
     for prop, name, k, least in (("P1344", "took_part_in", "event", LIMITS["event_links"]), ("P119", "buried_at", "grave", LIMITS["grave_links"]), ("P509", "died_of", "disease", LIMITS["illness_links"])):
         only = "{ ?t (wdt:P31|wdt:P279)/wdt:P279* wd:Q12136 } UNION { ?t wdt:P31/wdt:P279* wd:Q112193867 }" if k == "disease" else ""       # a cause of death is not always an illness
-        rows = [r for r in over(people, f"?x wdt:{prop} ?t . {only}", "?x ?t") if re.fullmatch(r"Q\d+", r["t"]) and r["t"] not in NOT_ILLNESS]
+        rows = [r for r in over(people, f"?x wdt:{prop} ?t . {only}", "?x ?t") if re.fullmatch(r"Q\d+", r["t"]) and r["t"] not in NOT_ILLNESS | MISFILED]
         n = collections.Counter(r["t"] for r in rows)
         for r in rows:
             if n[r["t"]] >= least and kind.get(r["t"], k) == k: kind[r["t"]] = k; links.add((r["x"], name, r["t"], None))
@@ -204,7 +225,20 @@ def main():
         for r in over(used, f"?x wdt:{prop} ?d", "?x ?d", 1500):
             y = year(r["d"])
             if y is not None and prop in YEARS.get(kind[r["x"]], ["P575"]): when[r["x"]] = min(y, when.get(r["x"], 9999))
+    died = {}
+    for r in over([q for q in used if kind[q] == "person"], "?x wdt:P570 ?d", "?x ?d", 1500):
+        if year(r["d"]) is not None: died[r["x"]] = max(year(r["d"]), died.get(r["x"], -9999))
+    def possible(l):
+        """Do the dates allow this link? Unknown dates do."""
+        a, p, b, _ = l; ya, yb = when.get(a), when.get(b)
+        if (a, b) in NOT_TRUE: return False
+        if p == "found_by": return ya is None or yb is None or ya > yb + 5
+        if p not in MEET: return True
+        if ya is not None and yb is not None and (yb - ya > MEET[p] or p != "student_of" and ya - yb > MEET[p]): return False
+        return not (a in died and yb is not None and died[a] < yb or b in died and ya is not None and died[b] < ya)
+    n = len(links); links = {l for l in links if possible(l)}; print("impossible links left out:", n - len(links))
     for r in over(used, "?x wikibase:sitelinks ?s", "?x ?s"): site[r["x"]] = int(r["s"])
+    used = {q for l in links if l[0] in name and l[2] in name for q in (l[0], l[2])}
     ids = sorted((q for q in used if q in name), key=lambda q: (list(dict.fromkeys(kind.values())).index(kind[q]), -site.get(q, 0), q)); at = {q: i for i, q in enumerate(ids)}
     kinds = list(dict.fromkeys(kind[q] for q in ids)); props = sorted({l[1] for l in links})
     best = {}
