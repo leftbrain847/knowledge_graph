@@ -51,3 +51,25 @@ test("the four routes arrive, and each is the best at its own thing", () => {
 });
 test("the page opens on real, connected pairs", () => { for (const [x, y] of WORLD.openers) { const R = routes(g, id(x), id(y)); assert.ok(R && touch(g, id(x), R.widest).wide >= 4, x + " " + y); } });
 test("the page's script has no clashing names or syntax errors", async () => { const { writeFileSync, mkdtempSync } = await import("node:fs"), { execFileSync } = await import("node:child_process"), { tmpdir } = await import("node:os"); const f = mkdtempSync(tmpdir() + "/kg-") + "/page.mjs"; writeFileSync(f, page().split('<script type="module">')[1].split("</script>")[0]); execFileSync(process.execPath, ["--check", f]); });
+test("descriptions are clean: no broken letters, and none cut in the middle of a word", () => { for (const it of g.items) { assert.ok(!(it.name + it.about).includes("\ufffd"), it.name); assert.ok(it.about.length <= 161, it.name); if (it.about.length > 160) assert.ok(it.about.endsWith("…"), it.about); } });
+test("nobody tops the list for a dig full of pots, and diamonds are not elements", () => { const n = {}; for (const i of g.byKind.invention) for (const f of g.items[i].out) if (f.p === "found_by") n[f.to] = (n[f.to] || 0) + 1; assert.ok(Math.max(...Object.values(n)) <= 14); assert.ok(!g.byKind.element.some(i => /diamond/i.test(g.items[i].name))); });
+test("astronauts are linked to their flights, in words", () => { const a = id("Neil Armstrong"), f = g.items[a].out.find(f => f.p === "flew_on" && g.items[f.to].name === "Apollo 11"); assert.ok(f); assert.match(fact(g, a, f), /^Neil Armstrong flew on Apollo 11/); });
+test("scientists are scientists: no killers or presidents let in by a listed job", () => { const all = new Set(g.byKind.person.map(i => g.items[i].name)); for (const n of ["Harold Shipman", "H. H. Holmes", "Josef Mengele", "Ronald Reagan", "Bruce Lee"]) assert.ok(!all.has(n), n); for (const n of ["Rosalind Franklin", "Ada Lovelace", "Alan Turing", "Mae Jemison", "Grace Hopper", "William Shakespeare"]) assert.ok(all.has(n), n); });
+test("no conspiracy theory or racist diagnosis is shown as science", () => { for (const it of g.items) if (it.kind !== "person") assert.ok(!/conspiracy|anti-?semit|scientific racism|pejorative|great replacement/i.test(it.name + " " + it.about), it.name); });
+test("known errors in Wikidata stay out, and flights that never left have no crew", () => {
+  const all = new Set(g.items.map(i => i.name)); for (const n of ["Kentler experiment", "Jeremy the snail", "dearMoon project", "STS-400", "Mercury-Atlas 10", "Apollo 1"]) assert.ok(!all.has(n), n); for (const n of ["Apollo 11", "Expedition 72", "strontium"]) assert.ok(all.has(n), n);
+  for (const it of g.items) if (["Aristotle's biology", "Christofides algorithm"].includes(it.name)) for (const f of it.out) assert.ok(!["Elon Musk", "Anatoly Serdyukov"].includes(g.items[f.to].name), it.name);
+});
+test("dates allow every link: finders come before finds, and people who met were alive together", () => {
+  for (const it of g.items) for (const f of it.out) { const a = it.year, b = g.items[f.to].year; if (a == null || b == null) continue; if (f.p === "found_by" && !["element", "world"].includes(it.kind)) assert.ok(a > b, `${it.name} / ${g.items[f.to].name}`); if (f.p === "worked_with" || f.p === "spouse") assert.ok(Math.abs(a - b) <= 60, `${it.name} / ${g.items[f.to].name}`); if (f.p === "student_of") assert.ok(b - a <= 15, `${it.name} / ${g.items[f.to].name}`); }
+});
+test("connect finds the cheapest chain, checked against trying every one", () => {
+  const dull = { p: 1, q: 1.5, r: 3 }, names = ["p", "q", "r"]; let z = 11; const rnd = n => (z = (z * 48271) % 2147483647) % n;
+  for (let round = 0; round < 300; round++) {
+    const items = Array.from({ length: 7 }, (_, i) => ({ i, kind: "k", out: [], in: [] })), h = { world: { props: { p: 1, q: 1, r: 1 }, dull, again: 1.2 }, items };
+    for (let n = 0; n < 11; n++) { const a = rnd(7), b = rnd(7), p = names[rnd(3)]; if (a !== b) { items[a].out.push({ p, to: b }); items[b].in.push({ p, to: a }); } }
+    const cost = path => path.reduce((c, f, n) => c + dull[f.p] + (n && path[n - 1].p === f.p ? 1.2 : 0), 0); let best = Infinity;
+    const walk = (at, seen, path) => { if (at === 6) { best = Math.min(best, cost(path)); return; } for (const f of [...items[at].out, ...items[at].in]) if (!seen.includes(f.to)) walk(f.to, [...seen, f.to], [...path, f]); }; walk(0, [0], []);
+    const got = connect(h, 0, 6); assert.equal(got ? cost(got).toFixed(6) : "none", best < Infinity ? best.toFixed(6) : "none");
+  }
+});

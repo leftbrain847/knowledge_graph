@@ -50,7 +50,7 @@ const g = load(WORLD, JSON.parse(document.getElementById("data").textContent)), 
 const SHOW = { rows: 40, more: 80, at: 2, route: "widest", facts: 3, quiet: ["org", "field", "country"], divider: { stops: [0, 1 / 3, 1 / 2, 1], story: 72, line: 46, bar: 72, list: 170, share: 0.3 } };
 const el = (tag, t, cls) => { const e = document.createElement(tag); if (t != null) e.textContent = t; if (cls) e.className = cls; return e; }, btn = (t, go, cls) => { const b = el("button", t, cls); b.type = "button"; b.onclick = go; return b; }, press = (b, on) => (b.setAttribute("aria-pressed", String(!!on)), b);
 const { of: inKind, base, name: many } = sections(WORLD, g.items);
-const catOf = k => WORLD.start.findIndex(x => x[1].includes(k)), hue = i => catOf(g.items[i].kind), weight = i => g.items[i].out.length + g.items[i].in.length, everyone = g.items.map(x => x.i).sort((a, b) => weight(b) - weight(a));
+const catOf = k => WORLD.start.findIndex(x => x[1].includes(k)), hue = i => catOf(g.items[i].kind), weight = i => g.items[i].out.length + g.items[i].in.length, everyone = g.items.map(x => x.i).sort((a, b) => weight(b) - weight(a) || g.items[b].fame - g.items[a].fame);
 /* park: what a pin set aside, by side (before, after), greyed in the sentence until the pin is let go. past: earlier sentences, for Undo. ask: only show the answers to this ready-made question.
    slots: what the sentence connects. Each holds one item, or a filter (cat, kind) that stands for whatever is closest. pin: this one stays when Another swaps the rest.
    on: the slot the bottom half is driving. near: only show what is linked to this item. */

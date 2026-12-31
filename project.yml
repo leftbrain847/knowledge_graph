@@ -2,7 +2,7 @@
 theme: "data"
 tags: [data_engineering, visualization]
 what: "How is the zipper connected to Uranus? Pick any two things in science and read the chain of real links between them"
-next: "A much bigger world from Wikidata"
+next: "More kinds of links, such as what each space mission visited"
 active: false
 public: true          # J, 2026-12-30: for the public agentic builds page
 settings_done: false  # J sets the repo settings listed in CLAUDE.md, then this flips to true
