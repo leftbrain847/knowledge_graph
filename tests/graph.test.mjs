@@ -1,24 +1,27 @@
 import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
-import { load, run, next, say } from "../src/engine.mjs"; import { WORLD } from "../src/science.mjs"; import { page } from "../build.mjs";
-const g = load(WORLD), names = q => run(g, q).map(h => h.it.name);   // load() is the shape check: it throws on a bad link
-test("the examples answer correctly", () => {
-  const [e, kids, both, missions, gone] = WORLD.examples.map(x => names(x[1]));
-  for (const n of ["Francium", "Lanthanum", "Holmium", "Neodymium", "Protactinium"]) assert.ok(e.includes(n), n);
-  assert.ok(!e.includes("Radium"));
-  assert.deepEqual(kids, ["Irène Joliot-Curie", "George Paget Thomson", "Lawrence Bragg", "Aage Bohr"]);
-  assert.deepEqual(both.sort(), ["Carl Friedrich Gauss", "Isaac Newton", "Michael Faraday", "Nikola Tesla"]);
-  assert.deepEqual(missions, ["Galileo", "Cassini–Huygens", "Herschel Space Observatory"]);
-  assert.deepEqual(gone, ["Victor Ninov", "Jan Hendrik Schön"]);
+import { load, run, next, say, connect, search } from "../src/engine.mjs"; import { WORLD } from "../src/science.mjs"; import { page } from "../build.mjs";
+const data = JSON.parse(readFileSync(new URL("../src/world.json", import.meta.url), "utf8")), g = load(WORLD, data);   // load() is the shape check
+const names = (kind, all) => run(g, { kind, all }).map(h => g.items[h.i].name), id = n => g.items.find(i => i.name === n).i;
+test("a tiny graph answers exactly", () => {
+  const t = load({ kinds: { person: ["person"], thing: ["thing"] }, props: { made: { says: ["made", "was made by"] }, taught: { says: ["taught", "learned from"] } } },
+    { kinds: ["person", "thing"], props: ["made", "taught"], items: [[1, 0, "Ann", 1800], [2, 0, "Bo", 1850], [3, 0, "Cy", 1900], [4, 1, "Lamp", 1820], [5, 1, "Clock", 1870]], links: [[0, 0, 3], [1, 0, 4], [0, 1, 1], [1, 1, 2]] });
+  const r = (...all) => run(t, { kind: "person", all }).map(h => t.items[h.i].name);
+  assert.deepEqual(r(["made"]), ["Ann", "Bo"]); assert.deepEqual(r(["~taught:person", "made"]), ["Bo", "Cy"]); assert.deepEqual(r(["made", "=4"]), ["Bo"]);
+  assert.deepEqual(r(["@1800:1899"], ["taught"]), ["Ann", "Bo"]); assert.deepEqual(r(["taught", "@1900:1999"]), ["Bo"]); assert.deepEqual(r(["taught", "~taught:person"]), []);
 });
-test("a withdrawn claim never counts as a discovery", () => assert.ok(!names({ type: "person", all: [["~found_by:finding"]] }).includes("Jan Hendrik Schön")));
-test("every step offered leaves the number of answers it promises", () => {
-  for (const type of Object.keys(WORLD.types)) for (const o of next(g, { type, all: [] }, 0)) assert.equal(run(g, { type, all: [[o.step]] }).length, o.n);
+test("the examples answer, and known answers are there", () => {
+  for (const [t, kind, all] of WORLD.examples) assert.ok(run(g, { kind, all }).length >= 2, t);
+  assert.ok(names("element", WORLD.examples[0][2]).includes("francium")); assert.ok(names("person", WORLD.examples[2][2]).includes("Isaac Newton"));
+  assert.deepEqual(names("person", WORLD.examples[5][2]).sort(), ["Jan Hendrik Schön", "Victor Ninov"]);
 });
-test("every example and every offered step can be said in words", () => {
-  const steps = WORLD.examples.flatMap(x => x[1].all.flat());
-  for (const type of Object.keys(WORLD.types)) steps.push(...next(g, { type, all: [] }, 0).map(o => o.step));
-  for (const s of steps) assert.ok(say(g, s).every(w => w && !/undefined/.test(w)), s);
-  assert.deepEqual(say(g, "~found_by!"), ["had a withdrawn claim: found", "something"]);
+test("nothing offered is a dead end, and all of it can be said in words", () => {
+  for (const kind of Object.keys(WORLD.kinds)) { let q = { kind, all: [] };
+    for (let depth = 0; depth < 3; depth++) { const o = next(g, q, 0), all = [...o.moves, ...o.spans, ...o.pins.slice(0, 3)];
+      for (const x of all) { const chain = [...(q.all[0] || []), x.step]; assert.ok(run(g, { kind, all: [chain] }).length > 0, kind + " " + chain); assert.ok(!/undefined/.test(say(g, x.step).join()), x.step); }
+      if (!o.moves.length) break; q = { kind, all: [[...(q.all[0] || []), o.moves[depth % o.moves.length].step]] }; } }
 });
-test("a bad link is refused", () => assert.throws(() => load({ ...WORLD, raw: { person: "A||student_of: Nobody" } }), /points at nothing/));
+test("two people connect by a real chain", () => { const p = connect(g, id("Marie Curie"), id("Isaac Newton"), ["country", "field", "prize"]); assert.ok(p.length > 1); assert.equal(p.at(-1).to, id("Isaac Newton")); });
+test("search ignores accents", () => assert.equal(search(g, "schon")[0].name.includes("Schön"), true));
+test("a bad link is refused", () => assert.throws(() => load(WORLD, { ...data, links: [[0, 0, 9e9]] }), /points at nothing/));
+test("every kind and heading is listed", () => { const at = WORLD.start.flatMap(s => s[1]); assert.deepEqual([...at].sort(), Object.keys(WORLD.kinds).sort()); for (const p of Object.values(WORLD.props)) for (const t of p.group) assert.ok(WORLD.order.includes(t), t); });
 test("the page is current", () => assert.equal(readFileSync(new URL("../web/knowledge_graph.html", import.meta.url), "utf8"), page()));

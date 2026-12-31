@@ -1,77 +1,109 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Knowledge Graph</title><meta name="description" content="Build a question by tapping, and let the links between facts answer it.">
+<title>Knowledge Graph</title><meta name="description" content="Build a question about science by tapping, and follow the links that answer it.">
 <style>
 :root{--bg:#f4f1ea;--card:#fff;--ink:#1d2330;--muted:#5d6472;--line:#d9d4c8;--accent:#1f5f5b;--soft:#e0eeeb;--warn:#8a3b12;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#14181d;--card:#1d232a;--ink:#edeff2;--muted:#a3abb7;--line:#343c46;--accent:#7fd0c7;--soft:#223835;--warn:#f0a77c}}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:680px;margin:auto;padding:20px 16px 60px}h1{font-size:26px;margin:0}h2{font-size:15px;margin:26px 0 8px;color:var(--muted);font-weight:600}
-p{margin:6px 0;color:var(--muted)}button{font:inherit;color:inherit;cursor:pointer;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:7px 12px;text-align:left}
-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.row{display:flex;flex-wrap:wrap;gap:8px}
-#ask{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+main{max-width:680px;margin:auto;padding:20px 16px 60px}h1{font-size:26px;margin:0}h2{font-size:18px;margin:28px 0 8px}h3{font-size:14px;margin:16px 0 6px;color:var(--muted);font-weight:600}
+p{margin:6px 0;color:var(--muted)}button,input{font:inherit;color:inherit;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:7px 12px;text-align:left}button{cursor:pointer}
+input{width:100%;font-size:16px}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.row{display:flex;flex-wrap:wrap;gap:8px}
+nav{margin:16px 0 0}nav [aria-pressed=true]{background:var(--soft);border-color:var(--accent);font-weight:600}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px;scroll-margin-top:8px}.box button{background:var(--bg)}
 #say{font-size:21px;line-height:1.75;font-weight:600}#say b{color:var(--accent);background:var(--soft);border-radius:7px;padding:2px 7px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.n{color:var(--muted);font-size:13px;margin-left:5px}.on{background:var(--soft);border-color:var(--accent)}
+.quiet{border-color:transparent;color:var(--accent);padding-left:0}.box .quiet{background:none}
 .hit{display:block;width:100%;margin-bottom:8px}.hit strong{font-size:17px}.hit span{display:block;color:var(--muted);font-size:14px}.w{color:var(--warn)!important}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}summary{cursor:pointer;padding:8px 0;color:var(--muted)}
-#item li{margin:6px 0;list-style:none}#item ul{padding:0;margin:8px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}summary{cursor:pointer;padding:8px 0;color:var(--muted)}a{color:var(--accent)}
+.chain{list-style:none;padding:0}.chain li{padding:4px 0}
 </style></head><body><main>
-<h1>Knowledge Graph</h1><p>Build a question by tapping. The answer comes from following links between facts.</p>
-<h2>Try one</h2><div class="row" id="ex"></div>
-<section id="ask" aria-label="Your question"><div id="say" aria-live="polite"></div>
-<h2 id="nextH"></h2><div class="row" id="next"></div>
-<div class="row" style="margin-top:16px"><button id="and">And also…</button><button id="undo">Undo</button><button id="reset">Start over</button></div></section>
-<section id="item" hidden></section>
-<h2 id="count" aria-live="polite"></h2><div id="hits"></div>
-<details><summary>See the query</summary><pre id="code"></pre></details>
-<p id="about"></p>
-</main><script type="module">
+<h1>Knowledge Graph</h1><p>Who found what, who taught whom, and how it all connects.</p>
+<nav class="row" aria-label="Ways in"><button id="tAsk" aria-pressed="true">Ask</button><button id="tLink" aria-pressed="false">Connect two</button><button id="tFind" aria-pressed="false">Look up</button></nav>
+<section id="ask"><div class="box" id="builder"><div id="say" aria-live="polite"></div><div id="next"></div>
+<div class="row" id="tools" style="margin-top:18px"><button id="and">Add another condition</button><button id="undo">Undo</button><button id="reset">Start over</button></div></div>
+<div id="tries"><h2>Or try one of these</h2><div class="row" id="ex"></div></div>
+<h2 id="count" aria-live="polite"></h2><div id="hits"></div><details id="q"><summary>See the query</summary><pre id="code"></pre></details></section>
+<section id="link" hidden><div class="box"><p>Pick two people or things. This finds the shortest chain between them, without using countries, fields or prizes.</p>
+<h3><label for="a">From</label></h3><input id="a" autocomplete="off"><div class="row" id="aS"></div><h3><label for="b">To</label></h3><input id="b" autocomplete="off"><div class="row" id="bS"></div>
+<div class="row" style="margin-top:14px"><button id="rand">Surprise me</button></div></div><div id="chain" aria-live="polite"></div></section>
+<section id="find" hidden><div class="box"><h3 style="margin-top:0"><label for="f">Name a person, discovery, moon or university</label></h3><input id="f" autocomplete="off"><div class="row" id="fS" style="margin-top:8px"></div></div></section>
+<section id="item" class="box" hidden></section>
+<p id="about" style="margin-top:28px;font-size:14px"></p>
+</main><script type="application/json" id="data">/*DATA*/</script><script type="module">
 /*CODE*/
-const g = load(WORLD), $ = id => document.getElementById(id), T = WORLD.types, P = WORLD.props;
-let q = { type: null, all: [] }, k = 0;
+const g = load(WORLD, JSON.parse(document.getElementById("data").textContent)), $ = id => document.getElementById(id), K = WORLD.kinds, P = WORLD.props;
+let q = { kind: null, all: [] }, k = 0, shown = 30, open = new Set();
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-const btn = (text, go, n, cls) => { const b = el("button", text, cls); b.type = "button"; if (n != null) b.append(el("span", n, "n")); b.onclick = go; return b; };
-const words = step => say(g, step);
-const after = step => { const s = parse(step); return s.type || (P[s.p][s.back ? 2 : 3].length === 1 ? P[s.p][s.back ? 2 : 3][0] : ""); };
-const label = step => words(step).join(" ");
+const btn = (text, go, cls) => { const b = el("button", text, cls); b.type = "button"; b.onclick = go; return b; };
+const cap = s => s[0].toUpperCase() + s.slice(1), yr = y => y < 0 ? `${1 - y} BC` : y, dated = it => cap(it.name) + (it.year != null && K[it.kind][2] ? ` (${K[it.kind][2]} ${yr(it.year)})` : "");
+const kindAt = (chain, n = chain.length) => { let c = q.kind; for (const x of chain.slice(0, n)) { const s = parse(x); if (s.move) c = s.kind || (/^(works_in|won|born_in|is_in)$/.test(s.p) ? { works_in: "field", won: "prize", born_in: "country", is_in: "country" }[s.p] : /_at$/.test(s.p) ? "org" : "person"); } return c; };
+const spanWord = (kind, step) => (K[kind][2] ? K[kind][2] + " " : "") + say(g, step)[1];
 function sentence() {
   const s = $("say"); s.replaceChildren();
-  if (!q.type) { s.textContent = "Find…"; return; }
-  s.append("Find ", el("b", T[q.type][1]));
-  q.all.forEach((c, i) => { if (i) s.append(" and also"); let at = q.type; c.forEach(x => { let [v, o] = words(x); if (at === q.type && x === c[0]) v = v.replace(/^was /, "were ").replace(/^is /, "are "); s.append((at === "person" ? " who " : " that ") + v + " ", el("b", o)); at = after(x); }); });
+  if (!q.kind) { s.textContent = "What do you want to find?"; return; }
+  s.append("Find ", el("b", K[q.kind][1]));
+  q.all.forEach((c, i) => { if (i) s.append(", and");
+    c.forEach((x, n) => { const p = parse(x), at = kindAt(c, n), mv = c.slice(0, n).some(y => parse(y).move);
+      if (p.pin !== undefined) return;
+      if (!p.move) { s.append(" ", el("b", spanWord(at, x))); return; }
+      const [v, o] = say(g, x, !mv), pin = c[n + 1] && parse(c[n + 1]).pin !== undefined ? say(g, c[n + 1])[1] : null;
+      s.append((at === "person" ? " who " : " that ") + v + " ", el("b", pin || o)); }); });
 }
-function sparql() {
-  let n = 0; const lines = [`?x is a ${q.type} .`];
-  q.all.forEach(c => { let at = "?x"; c.forEach(st => { const s = parse(st), to = "?a" + ++n; lines.push((s.back ? `${to} ${s.p} ${at}` : `${at} ${s.p} ${to}`) + (s.withdrawn ? " (withdrawn)" : "") + " ." + (s.type ? ` ${to} is a ${s.type} .` : "")); at = to; }); });
-  return "find ?x where {\n  " + lines.join("\n  ") + "\n}";
+const add = step => { (q.all[k] ||= []).push(step); shown = 30; open.clear(); draw(); };
+function section(title, buttons, most) {
+  const box = $("next"); box.append(el("h3", title)); const row = el("div", null, "row"), all = open.has(title) || buttons.length <= most + 1;
+  row.append(...(all ? buttons : buttons.slice(0, most))); if (!all) row.append(btn("More…", () => { open.add(title); options(); }, "quiet")); box.append(row);
 }
-const dated = it => it.name + (it.year && T[it.type][2] ? ` (${T[it.type][2]} ${it.year})` : "");
-function trail(it, path) { let at = it; return path.map(f => { const to = g.byId[f.to], t = `${at.name} ${P[f.p][f.back ? 1 : 0]} ${to.name}${f.year ? " in " + f.year : ""}${f.withdrawn ? " (withdrawn)" : ""}`; at = to; return t; }).join(" → "); }
-function open(id) {
-  const it = g.byId[id], box = $("item"); box.hidden = false; box.replaceChildren(el("h2", "Walk the links"), el("strong", dated(it)));
-  const ul = el("ul");
-  for (const [list, side] of [[it.facts, 0], [g.back[id] || [], 1]]) for (const f of list) {
-    const li = el("li"); li.append(btn(`${P[f.p][side]} ${g.byId[f.to].name}${f.year ? ", " + f.year : ""}${f.withdrawn ? " (withdrawn)" : ""}`, () => open(f.to), null, f.withdrawn ? "w" : "")); ul.append(li);
-  }
-  if (!ul.children.length) ul.append(el("li", "No links recorded."));
-  box.append(ul, btn("Close", () => { box.hidden = true; })); box.scrollIntoView({ block: "start" });
+function options() {
+  const box = $("next"); box.replaceChildren();
+  if (!q.kind) { WORLD.start.forEach(([t, ks]) => section(t, ks.map(x => btn(cap(K[x][1]), () => { q = { kind: x, all: [] }; k = 0; draw(); })), 9)); return; }
+  const chain = q.all[k] || [], at = kindAt(chain), o = next(g, q, k), groups = {}, many = !chain.some(x => parse(x).move);
+  if (chain.filter(x => parse(x).move).length < 4) for (const m of o.moves) { const s = parse(m.step), t = P[s.p].group[s.back ? 1 : 0], [v, w] = say(g, m.step, many); (groups[t] ||= []).push(btn(`${v} ${w}`, () => add(m.step))); }
+  const which = () => { if (!o.pins.length) return; const b = o.pins.slice(0, 8).map(x => btn(cap(say(g, x.step)[1]), () => add(x.step)));
+    section(at === "person" ? "Someone in particular?" : "A particular one?", b, WORLD.pinFirst.includes(at) ? 8 : 4);
+    if (o.pins.length > 8) { const i = el("input"), r = el("div", null, "row"); i.placeholder = "Or type a name"; i.setAttribute("aria-label", "Type a name"); i.style.marginTop = r.style.marginTop = "8px"; suggest(i, r, it => add("=" + it.i), o.pins.map(x => parse(x.step).pin)); box.append(i, r); } };
+  const first = chain.length && WORLD.pinFirst.includes(at); if (first) which();
+  const names = WORLD.order.filter(t => groups[t]), top = open.has("all") ? names : names.slice(0, 4); top.forEach(t => section(t, groups[t], 4));
+  if (o.spans.length) section(`When ${at === "person" ? "they were born" : "it was " + (K[at][2] || "")}`, o.spans.map(x => btn(cap(say(g, x.step)[1]), () => add(x.step))), 6);
+  if (!first) which();
+  if (names.length > top.length) box.append(btn("More ways to go…", () => { open.add("all"); options(); }, "quiet"));
+  if (!box.children.length) box.append(el("p", "That's as far as this one goes. Tap an answer below, or add another condition."));
 }
+function code() {
+  let n = 0; const out = [`?x is a ${q.kind}`];
+  q.all.forEach(c => { let at = "?x"; c.forEach(st => { const s = parse(st); if (s.pin !== undefined) return out.push(`${at} = Q${g.items[s.pin].q || "?"}  # ${g.items[s.pin].name}`); if (!s.move) return out.push(`year(${at}) from ${s.from} to ${s.to}`);
+    const to = "?a" + ++n; out.push(s.back ? `${to} ${s.p} ${at}` : `${at} ${s.p} ${to}`); if (s.kind) out.push(`${to} is a ${s.kind}`); at = to; }); });
+  return "find ?x where {\n  " + out.join("\n  ") + "\n}";
+}
+const word = (a, f) => `${cap(g.items[a].name)} ${P[f.p].says[f.back ? 1 : 0]} ${g.items[f.to].name}${f.year ? " in " + yr(f.year) : ""}${f.withdrawn ? " (withdrawn)" : ""}`;
+const trail = (i, path) => { let at = i; return path.map(f => { const t = word(at, f); at = f.to; return t; }).join(" → "); };
 function draw() {
-  sentence(); const nx = $("next"); nx.replaceChildren(); $("item").hidden = true;
-  if (!q.type) { $("nextH").textContent = "Pick what to look for"; Object.keys(T).forEach(t => nx.append(btn(T[t][1], () => { q = { type: t, all: [] }; k = 0; draw(); }, g.items.filter(i => i.type === t).length))); }
-  else {
-    const opts = (q.all[k] || []).some(s => s.endsWith("!")) ? [] : next(g, q, k);
-    $("nextH").textContent = opts.length ? "Tap what comes next" : "Nothing more to add here";
-    opts.sort((a, b) => b.n - a.n).forEach(o => nx.append(btn("that " + label(o.step), () => { q.all[k] = [...(q.all[k] || []), o.step]; draw(); }, o.n)));
-  }
-  $("and").disabled = !(q.all[k] || []).length; $("undo").disabled = $("reset").disabled = !q.type;
-  const hits = q.type ? run(g, q) : []; $("hits").replaceChildren(); $("count").textContent = q.type ? `${hits.length} ${hits.length === 1 ? "answer" : "answers"}` : "";
-  hits.forEach(h => { const b = btn("", () => open(h.it.id), null, "hit"); b.append(el("strong", dated(h.it))); h.paths.filter(p => p.length).forEach(p => b.append(el("span", trail(h.it, p)))); $("hits").append(b); });
-  $("code").textContent = q.type ? sparql() : "Pick something first.";
+  sentence(); options(); $("item").hidden = true; const live = q.all.filter(c => c && c.length), hits = q.kind && live.length ? run(g, { kind: q.kind, all: live }) : [];
+  $("tools").hidden = !q.kind; $("tries").hidden = $("q").hidden = !!q.kind; $("q").hidden = !live.length; $("and").hidden = !(q.all[k] || []).length || hits.length < 2;
+  $("count").textContent = live.length ? `${hits.length.toLocaleString()} ${hits.length === 1 ? "answer" : "answers"}` : ""; const box = $("hits"); box.replaceChildren();
+  hits.slice(0, shown).forEach(h => { const b = btn("", () => walk(h.i), "hit"); b.append(el("strong", dated(g.items[h.i]))); h.paths.filter(p => p.length).forEach(p => b.append(el("span", trail(h.i, p)))); box.append(b); });
+  if (hits.length > shown) box.append(btn("Show more", () => { shown += 60; draw(); })); if (live.length) $("code").textContent = code();
 }
-$("and").onclick = () => { k = q.all.length; draw(); };
-$("undo").onclick = () => { if (k >= q.all.length && q.all.length) k = q.all.length - 1; else if (q.all[k]?.length) { q.all[k].pop(); if (!q.all[k].length) { q.all.pop(); k = Math.max(0, q.all.length - 1); } } else q = { type: null, all: [] }; draw(); };
-$("reset").onclick = () => { q = { type: null, all: [] }; k = 0; draw(); };
-WORLD.examples.forEach(([t, e]) => $("ex").append(btn(t, () => { q = structuredClone(e); k = q.all.length - 1; draw(); $("ask").scrollIntoView({ block: "start" }); })));
-$("about").textContent = `${g.items.length} items and ${g.items.reduce((n, i) => n + i.facts.length, 0)} links. This is a starter set written by hand from well-known facts, not yet a pull from Wikidata, so an answer means "none recorded here", not "none".`;
+function walk(i) {
+  const it = g.items[i], box = $("item"); box.hidden = false; box.replaceChildren(el("h2", dated(it))); box.firstChild.style.marginTop = 0; if (it.note) box.append(el("p", it.note, "w"));
+  const groups = {}; for (const [side, back] of [[it.out, 0], [it.in, 1]]) for (const f of side) (groups[cap(P[f.p].says[back])] ||= []).push(f);
+  for (const [t, fs] of Object.entries(groups)) { box.append(el("h3", t)); const row = el("div", null, "row"), put = n => row.replaceChildren(...fs.slice(0, n).map(f => btn(cap(g.items[f.to].name) + (f.year ? `, ${yr(f.year)}` : "") + (f.withdrawn ? " (withdrawn)" : ""), () => walk(f.to), f.withdrawn ? "w" : "")), ...(fs.length > n ? [btn(`${fs.length - n} more…`, () => put(n + 40), "quiet")] : [])); put(12); box.append(row); }
+  const row = el("div", null, "row"); row.style.marginTop = "16px"; row.append(btn("Close", () => { box.hidden = true; }));
+  if (it.q) { const a = el("a", "See it on Wikidata"); a.href = "https://www.wikidata.org/wiki/Q" + it.q; a.rel = "noopener"; a.target = "_blank"; a.style.alignSelf = "center"; row.append(a); } box.append(row); box.scrollIntoView({ block: "start" });
+}
+function suggest(input, row, pick, only) { input.oninput = () => row.replaceChildren(...search(g, input.value, 6, only).map(it => btn(`${cap(it.name)} · ${K[it.kind][0]}`, () => { row.replaceChildren(); pick(it); }))); }
+const ends = {}; function link() {
+  const box = $("chain"); box.replaceChildren(); if (ends.a == null || ends.b == null) return; if (ends.a === ends.b) { box.append(el("p", "Pick two different ones.")); return; }
+  const path = connect(g, ends.a, ends.b, ["country", "field", "prize"]); if (!path) { box.append(el("p", "No chain recorded between those two.")); return; }
+  box.append(el("h2", `${path.length} ${path.length === 1 ? "step" : "steps"}`)); const ul = el("ol", null, "chain"); let at = ends.a; path.forEach(f => { const li = el("li"), to = f.to; li.append(btn(word(at, f), () => walk(to), "hit")); ul.append(li); at = to; }); box.append(ul);
+}
+for (const s of ["a", "b"]) { suggest($(s), $(s + "S"), it => { ends[s] = it.i; $(s).value = cap(it.name); link(); }); }
+$("rand").onclick = () => { const p = g.byKind.person.filter(i => g.items[i].out.length + g.items[i].in.length > 8); for (let n = 0; n < 40; n++) { const [a, b] = [0, 0].map(() => p[Math.floor(Math.random() * p.length)]), c = a !== b && connect(g, a, b, ["country", "field", "prize"]); if (c && c.length > 2) { ends.a = a; ends.b = b; $("a").value = g.items[a].name; $("b").value = g.items[b].name; return link(); } } };
+suggest($("f"), $("fS"), it => walk(it.i));
+const tabs = { tAsk: "ask", tLink: "link", tFind: "find" }; for (const t in tabs) $(t).onclick = () => { for (const u in tabs) { $(u).setAttribute("aria-pressed", String(u === t)); $(tabs[u]).hidden = u !== t; } $("item").hidden = true; };
+$("and").onclick = () => { k = q.all.length; open.clear(); draw(); };
+$("undo").onclick = () => { open.clear(); if (k >= q.all.length && q.all.length) k = q.all.length - 1; else if (q.all[k]?.length) { q.all[k].pop(); if (!q.all[k].length) { q.all.pop(); k = Math.max(0, q.all.length - 1); } } else q = { kind: null, all: [] }; draw(); };
+$("reset").onclick = () => { q = { kind: null, all: [] }; k = 0; open.clear(); draw(); };
+WORLD.examples.forEach(([t, kind, all]) => $("ex").append(btn(t, () => { q = { kind, all: structuredClone(all) }; k = all.length - 1; draw(); $("builder").scrollIntoView({ block: "start" }); })));
+$("about").textContent = `${g.items.length.toLocaleString()} items and ${g.links.toLocaleString()} links, pulled from Wikidata (free to use, CC0) on ${g.pulled}. It is a capped slice, so no answer means "none recorded here", not "none". The two withdrawn findings were added by hand.`;
 draw();
 </script></body></html>

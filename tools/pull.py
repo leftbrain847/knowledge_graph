@@ -1,0 +1,128 @@
+"""Pull the science world from Wikidata (CC0) into src/world.json. Run: python3 tools/pull.py
+Discovery first: things with a discoverer or a namesake, then those people, their teachers going back, then what surrounds them.
+Every limit is in LIMITS. A kept item is chosen by how many Wikipedias and sister sites cover it."""
+import collections, json, pathlib, re, time, urllib.error, urllib.parse, urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+ENDPOINT = "https://query-next.wikidata.org/sparql"
+AGENT = "knowledge_graph/0.2 (https://github.com/leftbrain847/knowledge_graph)"
+# kind: [Wikidata classes], most to keep. The first kind that fits an item wins.
+KINDS = {
+    "element": (["Q11344"], 130), "particle": (["Q22675015", "Q177013"], 60), "disease": (["Q112193867", "Q12136"], 350),
+    "chemical": (["Q113145171", "Q12140"], 200), "world": (["Q2537", "Q634", "Q3559"], 450), "unit": (["Q47574"], 160),
+    "algorithm": (["Q8366"], 250), "theory": (["Q65943", "Q17737", "Q408891"], 800), "experiment": (["Q101965"], 110),
+    "mission": (["Q26529", "Q148578", "Q2133344"], 40), "observatory": (["Q62832"], 80), "math": (["Q24034552"], 500),
+    "phenomenon": (["Q1293220"], 350), "invention": (["Q39546", "Q1183543"], 500),
+}
+DIRECT = {"math", "phenomenon"}                               # these classes have odd subclasses (a king, a lake): only direct members
+FOUND_ONLY = {"invention", "phenomenon"}                      # a namesake alone would bring in clocks and companies
+NOT_UNITS = {"Q167", "Q2111"}                                 # pi and the speed of light
+YEARS = {"person": ["P569"], "mission": ["P619"], "asteroid": ["P575"], "work": ["P577"], "org": ["P571"], "observatory": ["P571"], "prize": ["P571"]}   # anything else: P575
+LIMITS = {"generations": 12, "teacher_sitelinks": 6, "asteroids": 800, "works": 500, "works_sitelinks": 12, "org_links": 4, "field_links": 5, "influence_sitelinks": 25}
+PRIZES = {"Q38104": "Nobel Prize in Physics", "Q44585": "Nobel Prize in Chemistry", "Q80061": "Nobel Prize in Physiology or Medicine", "Q35637": "Nobel Peace Prize",
+          "Q37922": "Nobel Prize in Literature", "Q28835": "Fields Medal", "Q185667": "Turing Award", "Q188184": "Abel Prize", "Q28003": "Copley Medal", "Q845333": "Wolf Prize in Physics", "Q915604": "Wolf Prize in Mathematics"}
+STORY_PEOPLE = ["Jan Hendrik Schön", "Victor Ninov"]          # must be in, whatever the rules say
+PREFIX = "".join(f"PREFIX {k}: <{v}> " for k, v in {"wd": "http://www.wikidata.org/entity/", "wdt": "http://www.wikidata.org/prop/direct/", "p": "http://www.wikidata.org/prop/",
+    "ps": "http://www.wikidata.org/prop/statement/", "pq": "http://www.wikidata.org/prop/qualifier/", "rdfs": "http://www.w3.org/2000/01/rdf-schema#", "wikibase": "http://wikiba.se/ontology#"}.items())
+
+
+def ask(query):
+    for wait in (2, 10, 40, None):
+        try:
+            req = urllib.request.Request(ENDPOINT, urllib.parse.urlencode({"query": PREFIX + query}).encode(), {"User-Agent": AGENT, "Accept": "application/sparql-results+json"})
+            rows = json.load(urllib.request.urlopen(req, timeout=120))["results"]["bindings"]
+            time.sleep(0.4)
+            return [{k: v["value"].replace("http://www.wikidata.org/entity/", "") for k, v in r.items()} for r in rows]
+        except urllib.error.HTTPError as e:
+            if wait is None or e.code not in (429, 500, 502, 503, 504):
+                raise RuntimeError(e.read()[:400].decode()) from e
+            time.sleep(wait)
+
+
+def over(ids, body, head, size=2500):
+    """Run one query over many ids, in batches."""
+    ids, rows = sorted(set(ids)), []
+    for i in range(0, len(ids), size):
+        rows += ask(f"SELECT DISTINCT {head} WHERE {{ VALUES ?x {{ {' '.join('wd:' + q for q in ids[i:i + size])} }} {body} }}")
+    return rows
+
+
+def year(v):
+    m = re.match(r"^([+-]?)(\d+)-", v or "")
+    return (-1 if m[1] == "-" else 1) * int(m[2]) if m else None
+
+
+def main():
+    kind, links = {}, set()                                     # links: (from, property, to, year or None)
+    for k, (classes, cap) in KINDS.items():
+        cs = " ".join("wd:" + c for c in classes)
+        path = "wdt:P31" if k in DIRECT else "wdt:P31/wdt:P279*"; other = "" if k in FOUND_ONLY else "UNION { ?x wdt:P138 ?h }"
+        rows = ask(f"SELECT DISTINCT ?x ?s WHERE {{ VALUES ?c {{ {cs} }} ?x {path} ?c . {{ ?x wdt:P61 ?h }} {other} ?h wdt:P31 wd:Q5 . ?x wikibase:sitelinks ?s }} ORDER BY DESC(?s)")
+        new = [r["x"] for r in rows if r["x"] not in kind and r["x"] not in NOT_UNITS][:cap]
+        kind.update(dict.fromkeys(new, k)); print(k, len(new))
+    things = list(kind)
+    for prop, name in (("P61", "found_by"), ("P138", "named_after")):
+        for r in over(things, f"?x wdt:{prop} ?h . ?h wdt:P31 wd:Q5", "?x ?h"):
+            links.add((r["x"], name, r["h"], None)); kind[r["h"]] = "person"
+    for n in STORY_PEOPLE:
+        for r in ask(f'SELECT ?x WHERE {{ {{?x rdfs:label "{n}"@en}} UNION {{?x rdfs:label "{n}"@mul}} UNION {{?x rdfs:label "{n}"@de}} ?x wdt:P31 wd:Q5 }}'): kind[r["x"]] = "person"
+    people = {q for q, k in kind.items() if k == "person"}; print("people from things", len(people))
+    edge = people
+    for g in range(LIMITS["generations"]):
+        rows = over(edge, f"?x wdt:P184|wdt:P1066 ?t . ?t wdt:P31 wd:Q5 . ?t wikibase:sitelinks ?s . FILTER(?s >= {LIMITS['teacher_sitelinks']})", "?x ?t")
+        edge = {r["t"] for r in rows} - people
+        if not edge: break
+        people |= edge; print(" teachers, step", g + 1, len(edge))
+    for r in over(people, f"?x wdt:P737 ?t . ?t wdt:P31 wd:Q5 . ?t wikibase:sitelinks ?s . FILTER(?s >= {LIMITS['influence_sitelinks']})", "?t"): people.add(r["t"])
+    # one more ring of family, if they also won a kept prize
+    pz = " ".join("wd:" + q for q in PRIZES)
+    for r in over(people, f"VALUES ?a {{ {pz} }} ?x wdt:P22|wdt:P25|wdt:P40|wdt:P26 ?t . ?t wdt:P166 ?a", "?t"): people.add(r["t"])
+    kind.update(dict.fromkeys(people, "person")); print("people", len(people))
+    def pull(prop, name, flip=False, keep=None):
+        for r in over(people, f"?x wdt:{prop} ?t", "?x ?t"):
+            t = r["t"]
+            if re.fullmatch(r"Q\d+", t) and (keep is None or t in keep): links.add((t, name, r["x"], None) if flip else (r["x"], name, t, None))
+    for prop, name, flip in (("P184", "student_of", 0), ("P1066", "student_of", 0), ("P802", "student_of", 1), ("P185", "student_of", 1), ("P22", "child_of", 0), ("P25", "child_of", 0),
+                             ("P40", "child_of", 1), ("P26", "spouse", 0), ("P737", "influenced_by", 0)):
+        pull(prop, name, flip, people)
+    kind.update(dict.fromkeys(PRIZES, "prize"))
+    for r in over(people, f"VALUES ?a {{ {pz} }} ?x p:P166 ?st . ?st ps:P166 ?a . OPTIONAL {{ ?st pq:P585 ?d }}", "?x ?a ?d"): links.add((r["x"], "won", r["a"], year(r.get("d"))))
+    # things around people, kept only when enough of these people share them
+    for prop, name, k, least in (("P101", "works_in", "field", LIMITS["field_links"]), ("P69", "studied_at", "org", LIMITS["org_links"]), ("P108", "worked_at", "org", LIMITS["org_links"])):
+        rows = [r for r in over(people, f"?x wdt:{prop} ?t", "?x ?t") if re.fullmatch(r"Q\d+", r["t"])]
+        n = collections.Counter(r["t"] for r in rows)
+        for r in rows:
+            if n[r["t"]] >= least and kind.get(r["t"], k) == k: kind[r["t"]] = k; links.add((r["x"], name, r["t"], None))
+    for r in over(people, "?x wdt:P19/wdt:P17 ?t . FILTER NOT EXISTS { ?t wdt:P576 ?gone }", "?x ?t"): kind.setdefault(r["t"], "country"); links.add((r["x"], "born_in", r["t"], None))
+    for r in over([q for q, k in kind.items() if k == "org"], "?x wdt:P17 ?t . FILTER NOT EXISTS { ?t wdt:P576 ?gone }", "?x ?t"): kind.setdefault(r["t"], "country"); links.add((r["x"], "is_in", r["t"], None))
+    rows = over(people, f"?w wdt:P50 ?x . ?w wikibase:sitelinks ?s . FILTER(?s >= {LIMITS['works_sitelinks']}) ?w wdt:P31/wdt:P279* wd:Q47461344", "?x ?w ?s")
+    best = [w for w, _ in sorted({(r["w"], int(r["s"])) for r in rows}, key=lambda t: -t[1])][:LIMITS["works"]]
+    for r in rows:
+        if r["w"] in best and kind.get(r["w"], "work") == "work": kind[r["w"]] = "work"; links.add((r["w"], "written_by", r["x"], None))
+    rows = over(people, "?a wdt:P138 ?x . ?a wdt:P31 wd:Q3863 . ?a wikibase:sitelinks ?s", "?x ?a ?s"); seen = set(); fame = collections.Counter(l[2] for l in links)
+    for r in sorted(rows, key=lambda r: (-fame[r["x"]], r["a"])):
+        if len(seen) < LIMITS["asteroids"]: seen.add(r["a"]); kind[r["a"]] = "asteroid"; links.add((r["a"], "named_after", r["x"], None))
+    links = {l for l in links if l[0] in kind and l[2] in kind and l[0] != l[2]}
+    links |= {(b, p, a, y) for a, p, b, y in links if p == "spouse"}
+    used = {l[0] for l in links} | {l[2] for l in links}
+    # names, years, and how widely covered
+    name, when, site = {}, {}, {}
+    for r in over(used, "?x rdfs:label ?l . FILTER(LANG(?l) = 'en' || LANG(?l) = 'mul') BIND(LANG(?l) AS ?g)", "?x ?l ?g", 1500):
+        if r["g"] == "en" or r["x"] not in name: name[r["x"]] = r["l"]
+    for prop in ("P569", "P575", "P619", "P577", "P571"):
+        for r in over(used, f"?x wdt:{prop} ?d", "?x ?d", 1500):
+            y = year(r["d"])
+            if y is not None and prop in YEARS.get(kind[r["x"]], ["P575"]): when[r["x"]] = min(y, when.get(r["x"], 9999))
+    for r in over(used, "?x wikibase:sitelinks ?s", "?x ?s"): site[r["x"]] = int(r["s"])
+    ids = sorted((q for q in used if q in name), key=lambda q: (list(dict.fromkeys(kind.values())).index(kind[q]), -site.get(q, 0), q)); at = {q: i for i, q in enumerate(ids)}
+    kinds = list(dict.fromkeys(kind[q] for q in ids)); props = sorted({l[1] for l in links})
+    best = {}
+    for a, p, b, y in links:
+        if a in at and b in at: best[(at[a], props.index(p), at[b])] = y or best.get((at[a], props.index(p), at[b]))
+    flat = [[a, p, b, y] if y else [a, p, b] for (a, p, b), y in sorted(best.items())]
+    out = {"pulled": time.strftime("%Y-%m-%d"), "kinds": kinds, "props": props, "items": [[int(q[1:]), kinds.index(kind[q]), name[q], when.get(q)] for q in ids], "links": flat}
+    text = json.dumps(out, ensure_ascii=False, separators=(",", ":")); (ROOT / "src" / "world.json").write_text(text)
+    print(len(ids), "items", len(flat), "links", round(len(text.encode()) / 1e6, 2), "MB", dict(collections.Counter(kind[q] for q in ids)), dict(collections.Counter(props[l[1]] for l in flat)))
+
+
+if __name__ == "__main__": main()

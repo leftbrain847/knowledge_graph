@@ -2,7 +2,7 @@
 theme: "learning"
 tags: [data_engineering]
 what: "A small Wikidata-style knowledge graph: build a question by tapping and follow the links between discoveries and people"
-next: "Replace the hand-written starter set with a capped pull from Wikidata (new address: query-next.wikidata.org)"
+next: "Add sources to each fact, papers, and a daily connect-the-two puzzle; then the private ideas graph on the same engine"
 active: false
 public: true          # J, 2026-12-30: for the public agentic builds page
 settings_done: false  # J sets the repo settings listed in CLAUDE.md, then this flips to true

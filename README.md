@@ -2,7 +2,10 @@
 
 Build a question by tapping ("elements that were found by a person who studied under a person who found an element") and see the answer with the links that prove it. The engine (`src/engine.mjs`) knows nothing about science, so another world can use it.
 
-`src/science.mjs` is a **hand-written starter set** of well-known facts, with no source per fact yet and its own IDs. Next: replace it with a capped pull from Wikidata.
+Three ways in: ask (the builder only offers steps that lead to an answer), connect two people or things, or look something up and walk its links.
+
+- `src/world.json`: the facts, a capped slice of Wikidata (CC0). `python3 tools/pull.py` pulls it again; every limit is at the top of that file.
+- `src/science.mjs`: how this world reads: kinds, the short property list with its headings, examples, and two withdrawn findings added by hand.
 
 ## Run
 ```
