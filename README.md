@@ -1,13 +1,18 @@
 # Knowledge Graph
 
-Build a question by tapping ("elements that were found by a person who studied under a person who found an element") and see the answer with the links that prove it. The engine (`src/engine.mjs`) knows nothing about science, so another world can use it.
+Pick any two things in science and read how they connect: "How is the zipper connected to Uranus?" The engine (`src/engine.mjs`) knows nothing about science, so another world can use it.
 
-The page asks one question, "How is X connected to Y?", and answers it as a short story. Tap a name to swap it in one picker (search, color chips with live counts, then the list), pick one of four routes, or keep going from the end: each verb has its answers beside it.
+One split screen. The top half is the sentence and its story; the bottom half drives it live.
 
-- **Routes:** widest crosses the most categories (`wide`), strangest uses the rarest kinds of link, liveliest avoids dull links such as universities (`dull`), shortest has the fewest steps.
+- **Sentence:** opens blank. Picking one thing moves you to the next blank. The lit word and the search box share a color: that is what you are changing. Pin a name to set the rest aside; unpin and it rejoins.
+- **Routes:** most variety crosses the most categories (`wide`), rarest links uses the least common kinds of link, fewest steps is the shortest. The line underneath says what the chosen one means, with this story's numbers.
+- **Filters:** category, then type (people are split by what they did: `groups`), then single things. Suggestions are ready-made questions (`examples`) that work as filters. Only things that connect are offered.
+- **Divider:** four stops, and never taller than what is in the top half.
+
+Files: `src/page.html` (the screen), `src/sentence.mjs` (slots, pin, divider and sections as plain data), `src/engine.mjs`, `src/words.mjs`, and:
 
 - `src/world.json`: the facts, a capped slice of Wikidata (CC0). `python3 tools/pull.py` pulls it again; every limit is at the top of that file.
-- `src/science.mjs`: how this world reads: kinds, the short property list with its headings, examples, and two withdrawn findings added by hand.
+- `src/science.mjs`: how this world reads: kinds, people's sections, the short property list with its headings, examples, and two withdrawn findings added by hand.
 
 ## Run
 ```
@@ -20,9 +25,8 @@ node --test
 ```
 
 ## Deployed
-- Live: (link)
-- Day snapshot: `YYYY-MM-DD - Project` (frozen; never edited)
-- Living version: `live/Project.html` (updated by every later change)
+- Day snapshot: `snapshots/2026-12-30 - Knowledge Graph.html` (frozen; never edited)
+- Living version: `live/Knowledge Graph.html` (updated by every later change; the homepage tile opens it)
 
 ## Ship a sprint day
 Set `project` in `sprint.config.json`, then freeze the day's page:
@@ -36,3 +40,6 @@ After the day, changes refresh the living version instead (never a new snapshot)
 ```
 node scripts/snapshot.mjs <page.html> --live    # live/<Project>.html; the homepage tile opens it
 ```
+
+## Roll back
+Each released version is a tag (`v1` is the first split screen). To go back: `git checkout v1 -- src web live`, then `node --test`, and merge that as a PR.
