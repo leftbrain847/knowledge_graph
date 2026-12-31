@@ -1,5 +1,5 @@
 import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
-import { load, run, next, connect, search } from "../src/engine.mjs"; import { say, because, fact, tell, joints } from "../src/words.mjs"; import { WORLD } from "../src/science.mjs"; import { page } from "../build.mjs";
+import { load, run, next, connect, search, routes, touch } from "../src/engine.mjs"; import { say, because, fact, tell, joints } from "../src/words.mjs"; import { WORLD } from "../src/science.mjs"; import { page } from "../build.mjs";
 const data = JSON.parse(readFileSync(new URL("../src/world.json", import.meta.url), "utf8")), g = load(WORLD, data);   // load() is the shape check
 const names = (kind, all) => run(g, { kind, all }).map(h => g.items[h.i].name), id = n => g.items.find(i => i.name === n).i;
 test("a tiny graph answers exactly", () => {
@@ -44,3 +44,8 @@ test("a chain reads as one sentence, and every joint starts broad in the same or
   const order = WORLD.broad.map(b => b[0]); for (const it of g.items.slice(0, 3000)) { const at = joints(g, it.i).map(j => order.indexOf(j[0])); assert.deepEqual(at, [...at].sort((x, y) => x - y)); assert.equal(joints(g, it.i).reduce((n, j) => n + j[1], 0), it.out.length + it.in.length, it.name); }
 });
 test("every property has a verb, a dullness and a broad heading", () => { const all = WORLD.broad.flatMap(b => b[1]); for (const p in WORLD.props) { assert.ok(WORLD.verb[p], p); assert.ok(all.includes(p), p); if (!WORLD.skip.some(k => ({ field: "works_in", prize: "won" })[k] === p)) assert.ok(WORLD.dull[p], p); } });
+test("the four routes arrive, and each is the best at its own thing", () => {
+  for (const [x, y] of [["Higgs boson", "Marie Curie"], ["Isaac Newton", "aspirin"], ["Nikola Tesla", "Jan Hendrik Schön"]]) { const a = id(x), b = id(y), R = routes(g, a, b); let at;
+    for (const m in WORLD.routes) { at = a; for (const f of R[m]) { assert.ok(g.items[at][f.back ? "in" : "out"].some(e => e.p === f.p && e.to === f.to)); at = f.to; } assert.equal(at, b, m); assert.equal(new Set(R[m].map(f => f.to)).size, R[m].length); assert.ok(R[m].length >= R.shortest.length); }
+    assert.ok(touch(g, a, R.widest).wide >= Math.max(...["liveliest", "shortest", "strangest"].map(m => touch(g, a, R[m]).wide))); }
+});

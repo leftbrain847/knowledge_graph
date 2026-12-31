@@ -56,6 +56,9 @@ export const WORLD = {
     took_part_in: ["took part in", "was attended by"], buried_at: ["is buried at", "is the resting place of"], died_of: ["died of", "killed"], is_on: ["is on", "has the crater"], part_of: ["is part of", "includes"], kind_of: ["is a kind of", "includes the kind"], based_on: ["builds on", "led to"] },
   // How dull each link is in a chain: the lower, the sooner it is used. again: the extra price of the same link twice running. Kinds in skip are only ever the ends.
   dull: { spouse: 1, sibling_of: 1, child_of: 1, worked_with: 1, found_by: 1, known_for: 1.2, named_after: 1.3, influenced_by: 1.2, based_on: 1.2, part_of: 1.5, kind_of: 2, written_by: 1.2, shared_prize: 1.3, took_part_in: 1.5, died_of: 1.8, buried_at: 1.8, is_on: 3, student_of: 2.6, born_in: 6, is_in: 7, studied_at: 6, worked_at: 6 },
+  // The widest route: points for each new category, link type and century it touches, minus a little per step.
+  wide: { cats: 12, links: 1.5, ages: 0.6, step: 1.2 },
+  routes: { widest: ["Widest", "the most colors"], strangest: ["Strangest", "the rarest kinds of link"], liveliest: ["Liveliest", "people and ideas over places"], shortest: ["Shortest", "fewest steps"] },
   again: 1.4, skip: ["field", "prize"],
   examples: [
     ["Elements found by a student of another element's finder", "element", [["found_by", "student_of", "~found_by:element"]]],

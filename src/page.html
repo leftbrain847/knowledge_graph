@@ -16,6 +16,7 @@ input{width:100%;font-size:17px;min-height:50px;border-width:2px}button:focus-vi
 .hit{display:flex;gap:8px;margin-top:8px}.hit>button:first-child{flex:1;min-width:0}.hit strong,.hit em,.hit span{display:block}.hit strong{font-size:17px}.hit em{color:var(--muted);font-size:14px;font-style:normal}.hit span{font-size:15px;margin-top:4px}.plus{font-size:24px;line-height:1;width:52px;text-align:center;color:var(--accent)}.w,.hit span.w{color:var(--warn)}
 .tale{font-size:18px;line-height:2;margin:4px 0 10px}.box .noun{display:inline;min-height:0;line-height:1.3;padding:1px 6px;border:0;border-radius:6px;background:hsl(var(--h) var(--s) var(--l));color:var(--ink);font-weight:600;-webkit-box-decoration-break:clone;box-decoration-break:clone}.box .noun.end{box-shadow:inset 0 -3px hsl(var(--h) 55% 45%)}
 :root{--s:55%;--l:88%}@media(prefers-color-scheme:dark){:root{--s:32%;--l:27%}}.h0{--h:165}.h1{--h:28}.h2{--h:262}.h3{--h:212}.h4{--h:340}.h5{--h:52}.cats [class^=h]{border-left:6px solid hsl(var(--h) 55% 45%)}
+.ways{display:grid;gap:8px;margin:0 0 18px}.ways button{display:block;width:100%}.ways [aria-pressed=true]{border:2px solid var(--accent)}.ways .name{font-size:14px;color:var(--muted)}.ways strong{color:var(--ink);font-size:16px}.ways small{color:var(--muted);font-size:13px}.strip{display:flex;gap:3px;margin:6px 0 4px}.strip i{flex:1;height:16px;max-width:44px;border-radius:4px;background:hsl(var(--h) 55% 50%)}
 .joint{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;scroll-margin-top:12px}.next{font-size:18px;margin-bottom:8px}.next b{color:var(--accent)}.steps{display:grid;gap:8px}.steps button{display:flex;justify-content:space-between;align-items:center}h2.sub{font-size:17px;margin:20px 0 0}
 details{margin-top:12px}summary{cursor:pointer;padding:8px 0;color:var(--muted)}ol{margin:0;padding-left:22px;color:var(--muted)}ol b{color:var(--ink)}a{color:var(--accent)}
 </style></head><body><main>
@@ -25,13 +26,13 @@ details{margin-top:12px}summary{cursor:pointer;padding:8px 0;color:var(--muted)}
 <section id="find" style="margin-top:24px;scroll-margin-top:8px"><h2 id="findH"></h2><label for="s" hidden>Search</label><input id="s" type="search" autocomplete="off" aria-label="Search everything" placeholder="Search a name, place or idea">
 <div id="crumbs" class="row" style="margin-top:10px"></div><div id="say"></div><div id="best"></div><div id="cats" class="cats" style="margin-top:12px"></div><div id="asks"></div><h3 id="count" aria-live="polite"></h3><div id="hits"></div></section>
 <details id="tries"><summary>Questions to try</summary><div class="row" id="ex"></div></details>
-<details id="how"><summary>How this works</summary><ol><li><b>Pick a starting point.</b> Search, or tap a category. The number on each button is how many things are in it. Tap + to begin.</li><li><b>Add a link like a sentence.</b> Choose a broad kind of connection, then the verb, then who or what. Each new link starts broad again.</li><li><b>Or jump.</b> Add anything else with + and the most interesting chain fills the gap. "Another way there" finds a different one.</li><li><b>Tap any highlighted name</b> to read about it. Its color matches its category, and the underlined ones are your own picks.</li></ol></details>
+<details id="how"><summary>How this works</summary><ol><li><b>Pick a starting point.</b> Search, or tap a category. The number on each button is how many things are in it. Tap + to begin.</li><li><b>Add a link like a sentence.</b> Choose a broad kind of connection, then the verb, then who or what. Each new link starts broad again.</li><li><b>Or jump.</b> Add anything else with + and choose how to get there: widest, strangest, liveliest or shortest. The strips show how many colors each one crosses.</li><li><b>Tap any highlighted name</b> to read about it. Its color matches its category, and the underlined ones are your own picks.</li></ol></details>
 <p id="about" style="margin-top:24px;font-size:14px"></p>
 </main><script type="application/json" id="data">/*DATA*/</script><script type="module">
 /*CODE*/
 const g = load(WORLD, JSON.parse(document.getElementById("data").textContent)), $ = id => document.getElementById(id), K = WORLD.kinds, P = WORLD.props, SKIP = ["country", "field", "prize", "org", "crater", "grave"], num = n => n.toLocaleString();
 let q = { kind: null, all: [] }, k = 0, group = null, text = "", ask = null, shown = 20, wide = false, found = [], among = null;
-const thread = [], avoid = new Map();
+const thread = [];
 const el = (tag, t, cls) => { const e = document.createElement(tag); if (t != null) e.textContent = t; if (cls) e.className = cls; return e; };
 const btn = (t, go, cls, n) => { const b = el("button", t, cls); b.type = "button"; b.onclick = go; if (n != null) b.append(el("span", n, "n")); return b; };
 const cap = s => s[0].toUpperCase() + s.slice(1), dated = it => cap(it.name) + (it.year != null && K[it.kind][2] ? ` (${K[it.kind][2]} ${sayYear(it.year)})` : ""), to = id => $(id).scrollIntoView({ block: "start" });
@@ -41,23 +42,30 @@ const via = []; let broad = null, verb = null, more = 12;
 const fresh = () => { broad = verb = null; more = 12; };
 function put(i, f) { if (thread[thread.length - 1] !== i) { via[thread.length] = f || null; thread.push(i); } fresh(); $("item").hidden = true; if (!f) home(); drawThread(); draw(); to(f ? "joint" : "thread"); }
 const hue = kind => WORLD.start.findIndex(x => x[1].includes(kind));
-const ways = new Map();
-function way(n) { if (via[n]) return [via[n]]; const a = thread[n - 1], b = thread[n], key = a + ">" + b; if (!ways.has(key)) ways.set(key, connect(g, a, b, avoid.get(key)) || connect(g, a, b)); return ways.get(key); }
-/** Leave out one more middle stop, starting nearest the end, that still allows a chain. When none is left, go back to the first. */
-function reroute(a, b, p) { const key = a + ">" + b, s = new Set(avoid.get(key) || []); ways.delete(key); for (const f of p.slice(0, -1).reverse()) { const t = new Set(s).add(f.to); if (connect(g, a, b, t)) { avoid.set(key, t); return; } } avoid.delete(key); }
+const ways = new Map(), chosen = new Map();
+const all = n => { const key = thread[n - 1] + ">" + thread[n]; if (!ways.has(key)) ways.set(key, routes(g, thread[n - 1], thread[n])); return ways.get(key); };
+function way(n) { if (via[n]) return [via[n]]; return all(n)?.[chosen.get(thread[n - 1] + ">" + thread[n]) || "widest"] || null; }
+/** The four routes as strips of category colors, to compare at a glance. The same route is only listed once. */
+function picker(n) {
+  const R = all(n), key = thread[n - 1] + ">" + thread[n], now = way(n), box = el("div", null, "ways"), same = new Map();
+  for (const [m, [name, why]] of Object.entries(WORLD.routes)) { const id = R[m].map(f => f.p + f.to).join(); if (same.has(id)) { same.get(id).names.push(name.toLowerCase()); continue; } same.set(id, { m, why, names: [name], path: R[m] }); }
+  if (same.size > 1) for (const { m, why, names, path } of same.values()) { const t = touch(g, thread[n - 1], path), b = btn("", () => { chosen.set(key, m); drawThread(); }), strip = el("span", null, "strip"), top = el("span", null, "name");
+    t.cats.forEach(c => strip.append(el("i", null, "h" + c))); top.append(el("strong", names.join(" and ")), " " + why); b.append(top, strip, el("small", `${t.wide} of 6 colors, ${t.links} ${t.links === 1 ? "kind" : "kinds"} of link, ${path.length} ${path.length === 1 ? "step" : "steps"}${isFinite(t.from) && t.from !== t.to ? `, ${sayYear(t.from)} to ${sayYear(t.to)}` : ""}`)); b.setAttribute("aria-pressed", String(path === now)); box.append(b); }
+  return box;
+}
 function drawThread() {
   const box = $("thread"); box.replaceChildren(el("h2", "Your thread")); box.hidden = !thread.length; $("first").hidden = !!thread.length; if (!thread.length) return;
-  const word = (i, end) => btn(noun(g, i, false), () => walk(i), `h${hue(g.items[i].kind)} noun` + (end ? " end" : "")), last = thread[thread.length - 1];
+  const word = (i, end, first) => btn(first ? cap(noun(g, i, false)) : noun(g, i, false), () => walk(i), `h${hue(g.items[i].kind)} noun` + (end ? " end" : "")), last = thread[thread.length - 1];
   let para = null; const flush = () => { if (para) { box.append(para); para = null; } };
   if (thread.length === 1) { const p = el("div", null, "tale"); p.append(word(last, true)); box.append(p); if (g.items[last].about) box.append(el("p", cap(g.items[last].about))); }
   for (let n = 1; n < thread.length; n++) { const p = way(n), a = thread[n - 1], b = thread[n];
-    if (via[n] && para && via[n - 1]) { para.path.push(p[0]); para.replaceChildren(...tell(g, thread[para.from], para.path).map(x => x.i === undefined ? x : word(x.i, true))); continue; }
+    if (via[n] && para && via[n - 1]) { para.path.push(p[0]); para.replaceChildren(...tell(g, thread[para.from], para.path).map((x, z, xs) => x.i === undefined ? x : word(x.i, true, !z || xs[z - 1] === ". "))); continue; }
     flush(); para = el("div", null, "tale"); para.from = n - 1; para.path = p || [];
-    if (!p) para.append(`Nothing recorded links ${g.items[a].name} and ${g.items[b].name}.`); else para.append(...tell(g, a, p).map(x => x.i === undefined ? x : word(x.i, x.i === a || x.i === b)));
-    if (p && !via[n] && p.length > 1) { flush(); box.append(btn("Another way there", () => { reroute(a, b, p); drawThread(); }, "quiet")); } }
+    if (!p) para.append(`Nothing recorded links ${g.items[a].name} and ${g.items[b].name}.`); else para.append(...tell(g, a, p).map((x, z, xs) => x.i === undefined ? x : word(x.i, x.i === a || x.i === b, !z || xs[z - 1] === ". ")));
+    if (p && !via[n]) { flush(); box.append(picker(n)); } }
   flush(); box.append(joint(last));
   const row = el("div", null, "row"); row.style.marginTop = "14px"; row.append(btn("Jump to anything", () => { to("find"); $("s").focus({ preventScroll: true }); }), btn("Surprise me", surprise)); if (thread.length > 1) row.append(btn("Undo", () => { thread.pop(); via.length = thread.length; fresh(); drawThread(); draw(); }));
-  row.append(btn("Start over", () => { thread.length = via.length = 0; avoid.clear(); fresh(); drawThread(); draw(); })); box.append(row);
+  row.append(btn("Start over", () => { thread.length = via.length = 0; chosen.clear(); fresh(); drawThread(); draw(); })); box.append(row);
 }
 /** The next link, chosen like a sentence: a broad kind, then the verb, then who or what. Every joint starts broad again. */
 function joint(i) {
