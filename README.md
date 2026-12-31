@@ -42,4 +42,4 @@ node scripts/snapshot.mjs <page.html> --live    # live/<Project>.html; the homep
 ```
 
 ## Roll back
-Version 1, the first split screen with the smaller world, is commit `76518d4`. To go back: `git checkout 76518d4 -- src web live tests tools`, then `node --test`, and merge that as a PR. Version 1 files a few conspiracy theories (Great Replacement, Jewish Bolshevism and others) as theories. Before merging, take them out of the restored `src/world.json`: everything except a person whose description matches `NOT_SCIENCE` in `tools/pull.py` on `main`. Then rebuild `web` and `live`.
+Version 1, the first split screen with the smaller world, is commit `76518d4`. To go back: `git checkout 76518d4 -- src web live tests tools`, then `node --test`, and merge that as a PR. Version 1 files a few conspiracy theories (Great Replacement, Jewish Bolshevism and others) as theories. Before merging, take them out of the restored `src/world.json`: every item that is not a person and whose description matches `NOT_SCIENCE` in `tools/pull.py` on `main`. Links point at items by position, so renumber them after removing any. Then rebuild `web` and `live`.
