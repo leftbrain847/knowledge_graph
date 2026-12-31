@@ -29,9 +29,11 @@ FAMOUS = {"jobs": ["Q169470", "Q593644", "Q170790", "Q11063", "Q864503", "Q20537
 # A listed job is not enough: Wikidata also lists one for presidents, painters and killers. The description itself has to name a science job, and not a crime.
 SCIENCE = re.compile(r"ologist|physic|chemi|mathemat|astronom|astrophys|cosmolog|scien|engineer|invent|botan|statistic|logician|naturalist|natural philos|philosoph|anatom|surgeon|medic|geneticist|explorer|geograph|polymath|programmer|psychiatr|metallurg|virolog|nurse|researcher|geodes|crystallograph|alchem", re.I)
 CRIME = re.compile(r"killer|murder|war crim|crimes against|terroris|perpetrator|nazi (politician|ss|physician|doctor|officer|figure)|holocaust denier", re.I)
+# Wikidata files conspiracy theories next to scientific ones, and old racist diagnoses next to diseases. They stay out, and so does anyone who is only here because of one.
+NOT_SCIENCE = re.compile(r"conspiracy|anti-?semit|scientific racism|pejorative|pseudohistor|great replacement", re.I)
 WINNER_SITELINKS = 10
 FLIGHTS = {"astronaut": "Q11631", "kinds": ["Q752783", "Q18201623", "Q2133344"], "sitelinks": 10}    # human spaceflight, space station expedition, space mission
-STORY_PEOPLE = ["Jan Hendrik Schön", "Victor Ninov", "Valentina Tereshkova"]          # must be in, whatever the rules say
+STORY_PEOPLE = ["Jan Hendrik Schön", "Victor Ninov", "Valentina Tereshkova", "Florence Nightingale"]          # must be in, whatever the rules say
 PREFIX = "".join(f"PREFIX {k}: <{v}> " for k, v in {"wd": "http://www.wikidata.org/entity/", "wdt": "http://www.wikidata.org/prop/direct/", "p": "http://www.wikidata.org/prop/",
     "ps": "http://www.wikidata.org/prop/statement/", "pq": "http://www.wikidata.org/prop/qualifier/", "schema": "http://schema.org/", "rdfs": "http://www.w3.org/2000/01/rdf-schema#", "wikibase": "http://wikiba.se/ontology#"}.items())
 
@@ -113,6 +115,8 @@ def main():
             rows = few
         new = [r["x"] for r in rows][:cap]
         kind.update(dict.fromkeys(new, k)); print(k, len(new))
+    for r in over(kind, "?x schema:description ?l . FILTER(LANG(?l) = 'en')", "?x ?l", 1500):
+        if NOT_SCIENCE.search(r["l"]) and kind.pop(r["x"], None): print("left out:", r["l"][:90])
     things = list(kind)
     for prop, name in (("P61", "found_by"), ("P138", "named_after")):
         for r in over(things, f"?x wdt:{prop} ?h . ?h wdt:P31 wd:Q5", "?x ?h"):
@@ -194,6 +198,7 @@ def main():
         if r["g"] == "en" or r["x"] not in name: name[r["x"]] = r["l"]
     about = {}
     for r in over([q for q in used if kind[q] not in ("asteroid", "crater", "country", "prize", "field")], "?x schema:description ?l . FILTER(LANG(?l) = 'en')", "?x ?l", 1500): about[r["x"]] = r["l"]
+    for q in [q for q in about if kind[q] != "person" and NOT_SCIENCE.search(about[q])]: print("left out:", name.pop(q, q))
     mend(about); mend(name, "labels"); about = {q: shorten(t) for q, t in about.items()}
     for prop in ("P569", "P575", "P619", "P577", "P571"):
         for r in over(used, f"?x wdt:{prop} ?d", "?x ?d", 1500):
