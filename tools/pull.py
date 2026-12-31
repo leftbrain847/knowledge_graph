@@ -23,7 +23,7 @@ PRIZES = {"Q38104": "Nobel Prize in Physics", "Q44585": "Nobel Prize in Chemistr
           "Q37922": "Nobel Prize in Literature", "Q28835": "Fields Medal", "Q185667": "Turing Award", "Q188184": "Abel Prize", "Q28003": "Copley Medal", "Q845333": "Wolf Prize in Physics", "Q915604": "Wolf Prize in Mathematics"}
 STORY_PEOPLE = ["Jan Hendrik Schön", "Victor Ninov"]          # must be in, whatever the rules say
 PREFIX = "".join(f"PREFIX {k}: <{v}> " for k, v in {"wd": "http://www.wikidata.org/entity/", "wdt": "http://www.wikidata.org/prop/direct/", "p": "http://www.wikidata.org/prop/",
-    "ps": "http://www.wikidata.org/prop/statement/", "pq": "http://www.wikidata.org/prop/qualifier/", "rdfs": "http://www.w3.org/2000/01/rdf-schema#", "wikibase": "http://wikiba.se/ontology#"}.items())
+    "ps": "http://www.wikidata.org/prop/statement/", "pq": "http://www.wikidata.org/prop/qualifier/", "schema": "http://schema.org/", "rdfs": "http://www.w3.org/2000/01/rdf-schema#", "wikibase": "http://wikiba.se/ontology#"}.items())
 
 
 def ask(query):
@@ -48,8 +48,15 @@ def over(ids, body, head, size=2500):
 
 
 def year(v):
-    m = re.match(r"^([+-]?)(\d+)-", v or "")
-    return (-1 if m[1] == "-" else 1) * int(m[2]) if m else None
+    """The year as people say it. Wikidata gives old dates in today's calendar, which can push early January back a year, so before 1582 count back."""
+    m = re.match(r"^([+-]?)(\d+)-(\d\d)-(\d\d)", v or "")
+    if not m: return None
+    y, mo, d = (-1 if m[1] == "-" else 1) * int(m[2]), int(m[3]), int(m[4])
+    if y >= 1583 or not mo or not d or (mo, d) == (1, 1): return y
+    a = (14 - mo) // 12; yy, mm = y + 4800 - a, mo + 12 * a - 3
+    c = d + (153 * mm + 2) // 5 + 365 * yy + yy // 4 - yy // 100 + yy // 400 - 32045 + 32082      # day number, then read it as Julian
+    e = (4 * c + 3) // 1461
+    return e - 4800 + ((5 * (c - 1461 * e // 4) + 2) // 153) // 10
 
 
 def main():
@@ -109,6 +116,8 @@ def main():
     name, when, site = {}, {}, {}
     for r in over(used, "?x rdfs:label ?l . FILTER(LANG(?l) = 'en' || LANG(?l) = 'mul') BIND(LANG(?l) AS ?g)", "?x ?l ?g", 1500):
         if r["g"] == "en" or r["x"] not in name: name[r["x"]] = r["l"]
+    about = {}
+    for r in over([q for q in used if kind[q] not in ("asteroid", "country", "prize", "field")], "?x schema:description ?l . FILTER(LANG(?l) = 'en')", "?x ?l", 1500): about[r["x"]] = r["l"][:110]
     for prop in ("P569", "P575", "P619", "P577", "P571"):
         for r in over(used, f"?x wdt:{prop} ?d", "?x ?d", 1500):
             y = year(r["d"])
@@ -120,7 +129,7 @@ def main():
     for a, p, b, y in links:
         if a in at and b in at: best[(at[a], props.index(p), at[b])] = y or best.get((at[a], props.index(p), at[b]))
     flat = [[a, p, b, y] if y else [a, p, b] for (a, p, b), y in sorted(best.items())]
-    out = {"pulled": time.strftime("%Y-%m-%d"), "kinds": kinds, "props": props, "items": [[int(q[1:]), kinds.index(kind[q]), name[q], when.get(q)] for q in ids], "links": flat}
+    out = {"pulled": time.strftime("%Y-%m-%d"), "kinds": kinds, "props": props, "items": [[int(q[1:]), kinds.index(kind[q]), name[q], when.get(q), about.get(q, "")] for q in ids], "links": flat}
     text = json.dumps(out, ensure_ascii=False, separators=(",", ":")); (ROOT / "src" / "world.json").write_text(text)
     print(len(ids), "items", len(flat), "links", round(len(text.encode()) / 1e6, 2), "MB", dict(collections.Counter(kind[q] for q in ids)), dict(collections.Counter(props[l[1]] for l in flat)))
 

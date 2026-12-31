@@ -3,13 +3,13 @@
 //   "prop" follows a link, "~prop:kind" follows it backward to that kind, "=5" keeps one item (its index), "@1800:1899" keeps a span of years.
 // A chain never returns to the item it started from, nor straight back to the one it just left.
 export function load(world, data) {
-  const kinds = [...data.kinds], items = data.items.map(([q, k, name, year], i) => ({ i, q, kind: kinds[k], name, year, out: [], in: [] }));
+  const kinds = [...data.kinds], items = data.items.map(([q, k, name, year, about], i) => ({ i, q, kind: kinds[k], name, year, about: about || "", out: [], in: [] }));
   const props = data.props, g = { world, items, pulled: data.pulled, links: 0, byKind: {} };
   const join = (a, p, b, extra = {}) => { if (!world.props[p]) throw new Error("unknown property " + p); if (!items[a] || !items[b]) throw new Error(p + " points at nothing");
     items[a].out.push({ p, to: b, ...extra }); if (!world.props[p].both) items[b].in.push({ p, to: a, ...extra }); g.links++; };
   for (const [a, p, b, year] of data.links) join(a, props[p], b, year ? { year } : {});
   for (const [kind, name, year, p, target, withdrawn, note] of world.extra || []) {
-    const i = items.push({ i: items.length, kind, name, year, note, out: [], in: [] }) - 1; join(i, p, items.findIndex(x => x.name === target), withdrawn ? { withdrawn } : {});
+    const i = items.push({ i: items.length, kind, name, year, note, about: "", out: [], in: [] }) - 1; join(i, p, items.findIndex(x => x.name === target), withdrawn ? { withdrawn } : {});
   }
   for (const it of items) { if (!world.kinds[it.kind]) throw new Error("unknown kind " + it.kind); (g.byKind[it.kind] ||= []).push(it.i); }
   return g;
@@ -24,8 +24,8 @@ export function parse(step) {
   else throw new Error("bad step " + step);
   cache.set(step, s); return s;
 }
-const links = (g, i, s) => g.items[i][s.back ? "in" : "out"].filter(f => f.p === s.p && (!s.kind || g.items[f.to].kind === s.kind));
-const fits = (it, s) => s.pin !== undefined ? it.i === s.pin : it.year != null && it.year >= s.from && it.year <= s.to;
+export const links = (g, i, s) => g.items[i][s.back ? "in" : "out"].filter(f => f.p === s.p && (!s.kind || g.items[f.to].kind === s.kind));
+export const fits = (it, s) => s.pin !== undefined ? it.i === s.pin : it.year != null && it.year >= s.from && it.year <= s.to;
 /** For each step, the items from which the rest of the chain can still be finished. It ignores the no-return rule, so it only rules out. */
 function hopeful(g, chain) {
   const good = [null]; let need = null;
@@ -101,13 +101,4 @@ export function search(g, text, n = 6, only) {
   const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), t = plain(text.trim()); if (!t) return [];
   const hit = []; for (const it of only ? only.map(i => g.items[i]) : g.items) { const w = plain(it.name), at = w.indexOf(t); if (at >= 0) hit.push([at === 0 ? 0 : w[at - 1] === " " ? 1 : 2, -(it.out.length + it.in.length), it]); }
   return hit.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map(h => h[2]);
-}
-/** A step in plain words: [verb, what it reaches]. Filters have no verb. */
-export function say(g, step, many) {
-  const s = parse(step), K = g.world.kinds, one = w => (/^[aeio]|^un(?!i)/.test(w) ? "an " : "a ") + w;
-  if (s.pin !== undefined) return ["", g.items[s.pin].name];
-  if (!s.move) return ["", s.from < 0 ? "before 1500" : `in the ${s.from}s`];
-  let verb = g.world.props[s.p].says[s.back ? 1 : 0]; if (many) verb = verb.replace(/^was /, "were ").replace(/^is /, "are ").replace("are a child of", "are children of").replace("are a parent of", "are parents of").replace("are the birthplace", "are birthplaces");
-  const reach = s.kind ? [s.kind] : (g.reach ||= {})[s.p] ||= [...new Set(g.items.flatMap(it => it.out.filter(f => f.p === s.p).map(f => g.items[f.to].kind)))];
-  return [verb, reach.length === 1 ? one(K[reach[0]][0]) : "something"];
 }

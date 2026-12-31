@@ -1,5 +1,5 @@
 import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
-import { load, run, next, say, connect, search } from "../src/engine.mjs"; import { WORLD } from "../src/science.mjs"; import { page } from "../build.mjs";
+import { load, run, next, connect, search } from "../src/engine.mjs"; import { say, because, fact } from "../src/words.mjs"; import { WORLD } from "../src/science.mjs"; import { page } from "../build.mjs";
 const data = JSON.parse(readFileSync(new URL("../src/world.json", import.meta.url), "utf8")), g = load(WORLD, data);   // load() is the shape check
 const names = (kind, all) => run(g, { kind, all }).map(h => g.items[h.i].name), id = n => g.items.find(i => i.name === n).i;
 test("a tiny graph answers exactly", () => {
@@ -21,6 +21,15 @@ test("nothing offered is a dead end, and all of it can be said in words", () => 
       if (!o.moves.length) break; q = { kind, all: [[...(q.all[0] || []), o.moves[depth % o.moves.length].step]] }; } }
 });
 test("two people connect by a real chain", () => { const p = connect(g, id("Marie Curie"), id("Isaac Newton"), ["country", "field", "prize"]); assert.ok(p.length > 1); assert.equal(p.at(-1).to, id("Isaac Newton")); });
+test("answers read as sentences", () => {
+  const tell = (who, chain) => because(g, id(who), chain, run(g, { kind: g.items[id(who)].kind, all: [chain] }).find(h => h.i === id(who)).paths[0]);
+  assert.match(tell("Nikola Tesla", ["~named_after:unit"]), /^Namesake of the tesla \(.*unit.*\)\.$/);
+  assert.match(tell("francium", ["found_by", "student_of"]), /^Discovered by Marguerite Perey, who studied under Marie Curie\.$/);
+  assert.match(tell("Marie Curie", ["won"]), /^Won the Nobel Prize in .* in 19\d\d and the Nobel Prize in .* in 19\d\d\.$/);
+  for (const [, kind, all] of WORLD.examples) for (const h of run(g, { kind, all }).slice(0, 40)) all.forEach((c, n) => assert.ok(!/undefined|@|\{/.test(because(g, h.i, c, h.paths[n]))));
+  assert.match(fact(g, id("Marie Curie"), g.items[id("Marie Curie")].out.find(f => f.p === "spouse")), /^Marie Curie married Pierre Curie/);
+});
+test("old dates keep the year people use", () => assert.equal(g.items[id("Cicero")].year, -105));
 test("search ignores accents", () => assert.equal(search(g, "schon")[0].name.includes("Schön"), true));
 test("a bad link is refused", () => assert.throws(() => load(WORLD, { ...data, links: [[0, 0, 9e9]] }), /points at nothing/));
 test("every kind and heading is listed", () => { const at = WORLD.start.flatMap(s => s[1]); assert.deepEqual([...at].sort(), Object.keys(WORLD.kinds).sort()); for (const p of Object.values(WORLD.props)) for (const t of p.group) assert.ok(WORLD.order.includes(t), t); });

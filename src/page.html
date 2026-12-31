@@ -12,20 +12,21 @@ nav{margin:16px 0 0}nav [aria-pressed=true]{background:var(--soft);border-color:
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px;scroll-margin-top:8px}.box button{background:var(--bg)}
 #say{font-size:21px;line-height:1.75;font-weight:600}#say b{color:var(--accent);background:var(--soft);border-radius:7px;padding:2px 7px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .quiet{border-color:transparent;color:var(--accent);padding-left:0}.box .quiet{background:none}
-.hit{display:block;width:100%;margin-bottom:8px}.hit strong{font-size:17px}.hit span{display:block;color:var(--muted);font-size:14px}.w{color:var(--warn)!important}
+.hit{display:block;width:100%;margin-bottom:8px}.hit strong{font-size:17px}.hit span{display:block;color:var(--muted);font-size:14px}.hit em{display:block;color:var(--muted);font-size:14px;font-style:normal}.hit em+span,.hit strong+span{margin-top:6px}.hit span{color:var(--ink)!important;font-size:15px!important}.w,.hit span.w{color:var(--warn)!important}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}summary{cursor:pointer;padding:8px 0;color:var(--muted)}a{color:var(--accent)}
-.chain{list-style:none;padding:0}.chain li{padding:4px 0}
+#how{margin-top:10px}#how ol{margin:0;padding-left:22px;color:var(--muted)}#how li{margin:4px 0}#how b{color:var(--ink)}#hint{margin:10px 0 0}.chain{list-style:none;padding:0}.chain li{padding:4px 0}
 </style></head><body><main>
-<h1>Knowledge Graph</h1><p>Who found what, who taught whom, and how it all connects.</p>
+<h1>Knowledge Graph</h1><p>Science as a web: discoveries, the people behind them, and who taught, inspired or was related to whom.</p>
+<details id="how" open><summary>How this works</summary><ol><li><b>Choose what you want a list of</b>, such as people or elements.</li><li><b>Say what must be true about them.</b> Each tap adds one link, like "studied under someone".</li><li><b>Keep going to describe that someone</b>, or tap "Add another condition" to say more about your list.</li><li><b>Read the answers.</b> Each one says why it fits. Tap it to explore from there.</li></ol></details>
 <nav class="row" aria-label="Ways in"><button id="tAsk" aria-pressed="true">Ask</button><button id="tLink" aria-pressed="false">Connect two</button><button id="tFind" aria-pressed="false">Look up</button></nav>
-<section id="ask"><div class="box" id="builder"><div id="say" aria-live="polite"></div><div id="next"></div>
+<section id="ask"><div class="box" id="builder"><div id="say" aria-live="polite"></div><p id="hint"></p><div id="next"></div>
 <div class="row" id="tools" style="margin-top:18px"><button id="and">Add another condition</button><button id="undo">Undo</button><button id="reset">Start over</button></div></div>
 <div id="tries"><h2>Or try one of these</h2><div class="row" id="ex"></div></div>
 <h2 id="count" aria-live="polite"></h2><div id="hits"></div><details id="q"><summary>See the query</summary><pre id="code"></pre></details></section>
-<section id="link" hidden><div class="box"><p>Pick two people or things. This finds the shortest chain between them, without using countries, fields or prizes.</p>
+<section id="link" hidden><div class="box"><p>Type two names and pick each from the list. You get the shortest chain of real links between them. Countries, fields and prizes are left out, since they would connect almost everyone.</p>
 <h3><label for="a">From</label></h3><input id="a" autocomplete="off"><div class="row" id="aS"></div><h3><label for="b">To</label></h3><input id="b" autocomplete="off"><div class="row" id="bS"></div>
 <div class="row" style="margin-top:14px"><button id="rand">Surprise me</button></div></div><div id="chain" aria-live="polite"></div></section>
-<section id="find" hidden><div class="box"><h3 style="margin-top:0"><label for="f">Name a person, discovery, moon or university</label></h3><input id="f" autocomplete="off"><div class="row" id="fS" style="margin-top:8px"></div></div></section>
+<section id="find" hidden><div class="box"><p>Type a name, pick it, then tap any link to walk from one to the next.</p><h3><label for="f">Name a person, discovery, moon or university</label></h3><input id="f" autocomplete="off"><div class="row" id="fS" style="margin-top:8px"></div></div></section>
 <section id="item" class="box" hidden></section>
 <p id="about" style="margin-top:28px;font-size:14px"></p>
 </main><script type="application/json" id="data">/*DATA*/</script><script type="module">
@@ -34,7 +35,7 @@ const g = load(WORLD, JSON.parse(document.getElementById("data").textContent)), 
 let q = { kind: null, all: [] }, k = 0, shown = 30, open = new Set();
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const btn = (text, go, cls) => { const b = el("button", text, cls); b.type = "button"; b.onclick = go; return b; };
-const cap = s => s[0].toUpperCase() + s.slice(1), yr = y => y < 0 ? `${1 - y} BC` : y, dated = it => cap(it.name) + (it.year != null && K[it.kind][2] ? ` (${K[it.kind][2]} ${yr(it.year)})` : "");
+const cap = s => s[0].toUpperCase() + s.slice(1), yr = sayYear, dated = it => cap(it.name) + (it.year != null && K[it.kind][2] ? ` (${K[it.kind][2]} ${yr(it.year)})` : "");
 const kindAt = (chain, n = chain.length) => { let c = q.kind; for (const x of chain.slice(0, n)) { const s = parse(x); if (s.move) c = s.kind || (/^(works_in|won|born_in|is_in)$/.test(s.p) ? { works_in: "field", won: "prize", born_in: "country", is_in: "country" }[s.p] : /_at$/.test(s.p) ? "org" : "person"); } return c; };
 const spanWord = (kind, step) => (K[kind][2] ? K[kind][2] + " " : "") + say(g, step)[1];
 function sentence() {
@@ -45,25 +46,32 @@ function sentence() {
     c.forEach((x, n) => { const p = parse(x), at = kindAt(c, n), mv = c.slice(0, n).some(y => parse(y).move);
       if (p.pin !== undefined) return;
       if (!p.move) { s.append(" ", el("b", spanWord(at, x))); return; }
-      const [v, o] = say(g, x, !mv), pin = c[n + 1] && parse(c[n + 1]).pin !== undefined ? say(g, c[n + 1])[1] : null;
-      s.append((at === "person" ? " who " : " that ") + v + " ", el("b", pin || o)); }); });
+      const [v, o, z] = say(g, x, !mv, at), pin = c[n + 1] && parse(c[n + 1]).pin !== undefined ? say(g, c[n + 1])[1] : null;
+      s.append((at === "person" ? " who " : " that ") + v + " ", el("b", pin || o)); if (z) s.append(" " + z); }); });
 }
 const add = step => { (q.all[k] ||= []).push(step); shown = 30; open.clear(); draw(); };
 function section(title, buttons, most) {
   const box = $("next"); box.append(el("h3", title)); const row = el("div", null, "row"), all = open.has(title) || buttons.length <= most + 1;
   row.append(...(all ? buttons : buttons.slice(0, most))); if (!all) row.append(btn("More…", () => { open.add(title); options(); }, "quiet")); box.append(row);
 }
+function hint(chain, at) {
+  if (!q.kind) return "Tap one to start. The more you add, the more surprising the answers get.";
+  const n = g.byKind[q.kind].length.toLocaleString(), who = K[q.kind][1];
+  if (!chain.length) return k ? `Now add a second thing that must also be true of these ${who}.` : `There are ${n} ${who} here. What must be true about the ones you want?`;
+  const mv = chain.some(x => parse(x).move); if (!mv) return `What else must be true about these ${who}?`;
+  return `Answers are below. To go deeper, say more about ${at === "person" ? "that last person" : "the last " + K[at][0]}.`;
+}
 function options() {
-  const box = $("next"); box.replaceChildren();
+  const box = $("next"); box.replaceChildren(); $("hint").textContent = hint(q.all[k] || [], q.kind && kindAt(q.all[k] || []));
   if (!q.kind) { WORLD.start.forEach(([t, ks]) => section(t, ks.map(x => btn(cap(K[x][1]), () => { q = { kind: x, all: [] }; k = 0; draw(); })), 9)); return; }
   const chain = q.all[k] || [], at = kindAt(chain), o = next(g, q, k), groups = {}, many = !chain.some(x => parse(x).move);
-  if (chain.filter(x => parse(x).move).length < 4) for (const m of o.moves) { const s = parse(m.step), t = P[s.p].group[s.back ? 1 : 0], [v, w] = say(g, m.step, many); (groups[t] ||= []).push(btn(`${v} ${w}`, () => add(m.step))); }
+  if (chain.filter(x => parse(x).move).length < 4) for (const m of o.moves) { const s = parse(m.step), t = P[s.p].group[s.back ? 1 : 0], [v, w, z] = say(g, m.step, many, at); (groups[t] ||= []).push(btn(`${v} ${w} ${z}`.trim(), () => add(m.step))); }
   const which = () => { if (!o.pins.length) return; const b = o.pins.slice(0, 8).map(x => btn(cap(say(g, x.step)[1]), () => add(x.step)));
-    section(at === "person" ? "Someone in particular?" : "A particular one?", b, WORLD.pinFirst.includes(at) ? 8 : 4);
+    section(at === "person" ? "Someone in particular?" : `One ${K[at][0]} in particular?`, b, WORLD.pinFirst.includes(at) ? 8 : 4);
     if (o.pins.length > 8) { const i = el("input"), r = el("div", null, "row"); i.placeholder = "Or type a name"; i.setAttribute("aria-label", "Type a name"); i.style.marginTop = r.style.marginTop = "8px"; suggest(i, r, it => add("=" + it.i), o.pins.map(x => parse(x.step).pin)); box.append(i, r); } };
   const first = chain.length && WORLD.pinFirst.includes(at); if (first) which();
   const names = WORLD.order.filter(t => groups[t]), top = open.has("all") ? names : names.slice(0, 4); top.forEach(t => section(t, groups[t], 4));
-  if (o.spans.length) section(`When ${at === "person" ? "they were born" : "it was " + (K[at][2] || "")}`, o.spans.map(x => btn(cap(say(g, x.step)[1]), () => add(x.step))), 6);
+  if (o.spans.length) section(at === "person" ? "When were they born?" : `When was it ${K[at][2] || "from"}?`, o.spans.map(x => btn(cap(say(g, x.step)[1]), () => add(x.step))), 6);
   if (!first) which();
   if (names.length > top.length) box.append(btn("More ways to go…", () => { open.add("all"); options(); }, "quiet"));
   if (!box.children.length) box.append(el("p", "That's as far as this one goes. Tap an answer below, or add another condition."));
@@ -74,18 +82,18 @@ function code() {
     const to = "?a" + ++n; out.push(s.back ? `${to} ${s.p} ${at}` : `${at} ${s.p} ${to}`); if (s.kind) out.push(`${to} is a ${s.kind}`); at = to; }); });
   return "find ?x where {\n  " + out.join("\n  ") + "\n}";
 }
-const word = (a, f) => `${cap(g.items[a].name)} ${P[f.p].says[f.back ? 1 : 0]} ${g.items[f.to].name}${f.year ? " in " + yr(f.year) : ""}${f.withdrawn ? " (withdrawn)" : ""}`;
-const trail = (i, path) => { let at = i; return path.map(f => { const t = word(at, f); at = f.to; return t; }).join(" → "); };
 function draw() {
-  sentence(); options(); $("item").hidden = true; const live = q.all.filter(c => c && c.length), hits = q.kind && live.length ? run(g, { kind: q.kind, all: live }) : [];
+  if (q.kind) $("how").open = false; sentence(); options(); $("item").hidden = true; const live = q.all.filter(c => c && c.length), hits = q.kind && live.length ? run(g, { kind: q.kind, all: live }) : [];
   $("tools").hidden = !q.kind; $("tries").hidden = $("q").hidden = !!q.kind; $("q").hidden = !live.length; $("and").hidden = !(q.all[k] || []).length || hits.length < 2;
   $("count").textContent = live.length ? `${hits.length.toLocaleString()} ${hits.length === 1 ? "answer" : "answers"}` : ""; const box = $("hits"); box.replaceChildren();
-  hits.slice(0, shown).forEach(h => { const b = btn("", () => walk(h.i), "hit"); b.append(el("strong", dated(g.items[h.i]))); h.paths.filter(p => p.length).forEach(p => b.append(el("span", trail(h.i, p)))); box.append(b); });
+  hits.slice(0, shown).forEach(h => { const b = btn("", () => walk(h.i), "hit"); const it = g.items[h.i]; b.append(el("strong", dated(it))); if (it.about) b.append(el("em", cap(it.about)));
+    h.paths.forEach((p, n) => p.length && b.append(el("span", because(g, h.i, live[n], p)))); if (it.note) b.append(el("span", it.note, "w")); box.append(b); });
   if (hits.length > shown) box.append(btn("Show more", () => { shown += 60; draw(); })); if (live.length) $("code").textContent = code();
 }
+const WALK = { found_by: ["Found by", "Found"], written_by: ["Written by", "Wrote"], student_of: ["Studied under", "Taught"], child_of: ["Child of", "Parent of"], spouse: ["Married to", ""], influenced_by: ["Influenced by", "Influenced"], won: ["Won", "Won by"], works_in: ["Worked in", "Worked in this field"], studied_at: ["Studied at", "Studied here"], worked_at: ["Worked at", "Worked here"], named_after: ["Named after", "Named in their honor"], born_in: ["Born in what is now", "Born here"], is_in: ["In", "Based here"] };
 function walk(i) {
-  const it = g.items[i], box = $("item"); box.hidden = false; box.replaceChildren(el("h2", dated(it))); box.firstChild.style.marginTop = 0; if (it.note) box.append(el("p", it.note, "w"));
-  const groups = {}; for (const [side, back] of [[it.out, 0], [it.in, 1]]) for (const f of side) (groups[cap(P[f.p].says[back])] ||= []).push(f);
+  const it = g.items[i], box = $("item"); box.hidden = false; box.replaceChildren(el("h2", dated(it))); box.firstChild.style.marginTop = 0; if (it.about) box.append(el("p", cap(it.about))); if (it.note) box.append(el("p", it.note, "w"));
+  const groups = {}; for (const [side, back] of [[it.out, 0], [it.in, 1]]) for (const f of side) (groups[WALK[f.p][back]] ||= []).push(f);
   for (const [t, fs] of Object.entries(groups)) { box.append(el("h3", t)); const row = el("div", null, "row"), put = n => row.replaceChildren(...fs.slice(0, n).map(f => btn(cap(g.items[f.to].name) + (f.year ? `, ${yr(f.year)}` : "") + (f.withdrawn ? " (withdrawn)" : ""), () => walk(f.to), f.withdrawn ? "w" : "")), ...(fs.length > n ? [btn(`${fs.length - n} more…`, () => put(n + 40), "quiet")] : [])); put(12); box.append(row); }
   const row = el("div", null, "row"); row.style.marginTop = "16px"; row.append(btn("Close", () => { box.hidden = true; }));
   if (it.q) { const a = el("a", "See it on Wikidata"); a.href = "https://www.wikidata.org/wiki/Q" + it.q; a.rel = "noopener"; a.target = "_blank"; a.style.alignSelf = "center"; row.append(a); } box.append(row); box.scrollIntoView({ block: "start" });
@@ -94,7 +102,7 @@ function suggest(input, row, pick, only) { input.oninput = () => row.replaceChil
 const ends = {}; function link() {
   const box = $("chain"); box.replaceChildren(); if (ends.a == null || ends.b == null) return; if (ends.a === ends.b) { box.append(el("p", "Pick two different ones.")); return; }
   const path = connect(g, ends.a, ends.b, ["country", "field", "prize"]); if (!path) { box.append(el("p", "No chain recorded between those two.")); return; }
-  box.append(el("h2", `${path.length} ${path.length === 1 ? "step" : "steps"}`)); const ul = el("ol", null, "chain"); let at = ends.a; path.forEach(f => { const li = el("li"), to = f.to; li.append(btn(word(at, f), () => walk(to), "hit")); ul.append(li); at = to; }); box.append(ul);
+  box.append(el("h2", `${path.length} ${path.length === 1 ? "step" : "steps"}`)); const ul = el("ol", null, "chain"); let at = ends.a; path.forEach(f => { const li = el("li"), to = f.to; const b = btn("", () => walk(to), "hit"); b.append(el("strong", fact(g, at, f))); if (g.items[to].about) b.append(el("em", `${cap(g.items[to].name)}: ${g.items[to].about}`)); li.append(b); ul.append(li); at = to; }); box.append(ul);
 }
 for (const s of ["a", "b"]) { suggest($(s), $(s + "S"), it => { ends[s] = it.i; $(s).value = cap(it.name); link(); }); }
 $("rand").onclick = () => { const p = g.byKind.person.filter(i => g.items[i].out.length + g.items[i].in.length > 8); for (let n = 0; n < 40; n++) { const [a, b] = [0, 0].map(() => p[Math.floor(Math.random() * p.length)]), c = a !== b && connect(g, a, b, ["country", "field", "prize"]); if (c && c.length > 2) { ends.a = a; ends.b = b; $("a").value = g.items[a].name; $("b").value = g.items[b].name; return link(); } } };
