@@ -19,6 +19,8 @@ const the = n => /^(University|National|Royal|Nobel|Fields|Turing|Abel|Copley|Wo
 export function noun(g, i, full = true) {
   const it = g.items[i], kind = it.kind, what = full && it.about && it.about.length < 75 ? it.about : "";
   if (kind === "asteroid") return "the asteroid " + it.name;
+  if (kind === "crater") return "the crater " + it.name;
+  if (it.name === "Moon") return "the Moon";
   if (kind === "unit") return `the ${it.name}` + (what ? ` (${what})` : "");
   if (kind === "person" || kind === "element" || kind === "field" || kind === "country" || kind === "prize" || kind === "org") return the(it.name);
   if (kind === "invention" && /^[a-z]/.test(it.name) && !/(ing|ics|s|oil|wire)$/.test(it.name)) return "the " + it.name + (what ? ` (${what})` : "");
@@ -33,6 +35,11 @@ const PHRASE = {
   won: [["Won @", "who won @"], ["Won by @", "won by @"]], works_in: [["Worked in @", "who worked in @"], ["The field of @", "the field of @"]],
   studied_at: [["Studied at @", "who studied at @"], ["Where @ studied", "where @ studied"]], worked_at: [["Worked at @", "who worked at @"], ["Where @ worked", "where @ worked"]],
   named_after: [["Named after @", "named after @"], ["Namesake of @", "the namesake of @"]], born_in: [["Born in what is now @", "who was born in what is now @"], ["Birthplace of @", "the birthplace of @"]],
+  sibling_of: [["Sibling of @", "a sibling of @"], ["Sibling of @", "a sibling of @"]], worked_with: [["Worked closely with @", "who worked closely with @"], ["Worked closely with @", "who worked closely with @"]],
+  shared_prize: [["Won the same prize as @", "who won the same prize as @"], ["Won the same prize as @", "who won the same prize as @"]], known_for: [["Known for @", "who is known for @"], ["Made famous by @", "made famous by @"]],
+  took_part_in: [["Took part in @", "who took part in @"], ["Attended by @", "attended by @"]], buried_at: [["Buried at @", "who is buried at @"], ["Resting place of @", "the resting place of @"]],
+  died_of: [["Died of @", "who died of @"], ["Killed @", "which killed @"]], is_on: [["On @", "on @"], ["Home to @", "home to @"]], part_of: [["Part of @", "part of @"], ["Includes @", "which includes @"]],
+  kind_of: [["A kind of @", "a kind of @"], ["Includes @", "which includes @"]], based_on: [["Builds on @", "which builds on @"], ["Led to @", "which led to @"]],
   is_in: [["In @", "in @"], ["Home to @", "home to @"]]
 };
 const up = s => s[0].toUpperCase() + s.slice(1);
@@ -54,4 +61,19 @@ export function because(g, root, chain, path) {
 export function fact(g, a, f) {
   const s = say(g, f.back ? `~${f.p}:${g.items[f.to].kind}` : f.p, false, g.items[a].kind);
   return up(`${noun(g, a, false)} ${s[0]} ${noun(g, f.to, false)}${s[2] ? " " + s[2] : ""}${f.year ? " in " + sayYear(f.year) : ""}.`);
+}
+/** A chain as prose in pieces: strings, and items as {i}. A new sentence starts every few links, from the last thing named. */
+export function tell(g, root, path, long = 3) {
+  const out = [{ i: root }]; let at = root;
+  path.forEach((f, n) => { const back = f.back ? 1 : 0, found = foundVerb(g, g.items[f.back ? f.to : at].kind), start = n % long === 0;
+    if (start && n) out.push(". ", { i: at });
+    const t = start ? ` ${f.p === "found_by" ? (back ? found : "was " + found + " by") : g.world.verb[f.p][back].replace("has the crater", "has")} @` : ", " + (PHRASE[f.p] ? PHRASE[f.p][back][1] : "linked to @").replace("{found}", found);
+    const [pre, post] = t.split("@"); out.push(pre, { i: f.to }); if (post) out.push(post); if (f.year) out.push(` in ${sayYear(f.year)}`); if (f.withdrawn) out.push(" (since withdrawn)"); at = f.to; });
+  out.push("."); return out;
+}
+/** What can follow an item, broad first: [heading, count, [[verb, links], ...]], always in the world's own order. */
+export function joints(g, i, skip = []) {
+  const it = g.items[i], by = {};
+  for (const [side, back] of [[it.out, false], [it.in, true]]) for (const f of side) if (!skip.includes(f.to)) { const v = f.p === "found_by" ? (back ? foundVerb(g, g.items[f.to].kind) : "was " + foundVerb(g, it.kind) + " by") : g.world.verb[f.p][back ? 1 : 0]; ((by[f.p] ||= {})[v] ||= []).push({ ...f, back }); }
+  return g.world.broad.map(([t, ps]) => { const vs = ps.flatMap(p => Object.entries(by[p] || {})); vs.forEach(v => v[1].sort((a, b) => g.items[b.to].out.length + g.items[b.to].in.length - g.items[a.to].out.length - g.items[a.to].in.length)); return [t, vs.reduce((n, v) => n + v[1].length, 0), vs]; }).filter(x => x[1]);
 }

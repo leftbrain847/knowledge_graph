@@ -2,7 +2,7 @@
 
 Build a question by tapping ("elements that were found by a person who studied under a person who found an element") and see the answer with the links that prove it. The engine (`src/engine.mjs`) knows nothing about science, so another world can use it.
 
-One view: search or drill down by category (each button shows how many match), narrow with questions, and tap + to add anything to a thread. Each pair of stops is joined by the shortest chain, with "Another way" for a different route, for as many stops as you like.
+A connection is a sentence. Search or drill down to a starting point, then add links one at a time: a broad kind of connection, then the verb, then who or what. Every joint starts broad again (`broad` in `src/science.mjs`). Jumping to something far away fills the gap with the liveliest chain, not the shortest: `dull` sets what each link costs, and universities cost the most.
 
 - `src/world.json`: the facts, a capped slice of Wikidata (CC0). `python3 tools/pull.py` pulls it again; every limit is at the top of that file.
 - `src/science.mjs`: how this world reads: kinds, the short property list with its headings, examples, and two withdrawn findings added by hand.

@@ -11,14 +11,16 @@ KINDS = {
     "element": (["Q11344"], 130), "particle": (["Q22675015", "Q177013"], 60), "disease": (["Q112193867", "Q12136"], 350),
     "chemical": (["Q113145171", "Q12140"], 200), "world": (["Q2537", "Q634", "Q3559"], 450), "unit": (["Q47574"], 160),
     "algorithm": (["Q8366"], 250), "theory": (["Q65943", "Q17737", "Q408891"], 800), "experiment": (["Q101965"], 110),
-    "mission": (["Q26529", "Q148578", "Q2133344"], 40), "observatory": (["Q62832"], 80), "math": (["Q24034552"], 500),
+    "mission": (["Q26529", "Q148578", "Q2133344"], 40), "observatory": (["Q62832"], 80), "math": (["Q24034552"], 700),
     "phenomenon": (["Q1293220"], 350), "invention": (["Q39546", "Q1183543"], 500),
 }
 DIRECT = {"math", "phenomenon"}                               # these classes have odd subclasses (a king, a lake): only direct members
 FOUND_ONLY = {"invention", "phenomenon"}                      # a namesake alone would bring in clocks and companies
+BOTH = {"spouse", "sibling_of", "worked_with", "shared_prize"}       # true in both directions
+NOT_ILLNESS = {"Q10737"}                                       # not something to browse by
 NOT_UNITS = {"Q167", "Q2111"}                                 # pi and the speed of light
 YEARS = {"person": ["P569"], "mission": ["P619"], "asteroid": ["P575"], "work": ["P577"], "org": ["P571"], "observatory": ["P571"], "prize": ["P571"]}   # anything else: P575
-LIMITS = {"generations": 12, "teacher_sitelinks": 6, "asteroids": 800, "works": 500, "works_sitelinks": 12, "org_links": 4, "field_links": 5, "influence_sitelinks": 25}
+LIMITS = {"together": 20, "event_links": 2, "grave_links": 3, "illness_links": 2, "crater_people": 1, "generations": 12, "teacher_sitelinks": 6, "asteroids": 800, "works": 500, "works_sitelinks": 12, "org_links": 4, "field_links": 5, "influence_sitelinks": 25}
 PRIZES = {"Q38104": "Nobel Prize in Physics", "Q44585": "Nobel Prize in Chemistry", "Q80061": "Nobel Prize in Physiology or Medicine", "Q35637": "Nobel Peace Prize",
           "Q37922": "Nobel Prize in Literature", "Q28835": "Fields Medal", "Q185667": "Turing Award", "Q188184": "Abel Prize", "Q28003": "Copley Medal", "Q845333": "Wolf Prize in Physics", "Q915604": "Wolf Prize in Mathematics"}
 STORY_PEOPLE = ["Jan Hendrik Schön", "Victor Ninov"]          # must be in, whatever the rules say
@@ -64,7 +66,8 @@ def main():
     for k, (classes, cap) in KINDS.items():
         cs = " ".join("wd:" + c for c in classes)
         path = "wdt:P31" if k in DIRECT else "wdt:P31/wdt:P279*"; other = "" if k in FOUND_ONLY else "UNION { ?x wdt:P138 ?h }"
-        rows = ask(f"SELECT DISTINCT ?x ?s WHERE {{ VALUES ?c {{ {cs} }} ?x {path} ?c . {{ ?x wdt:P61 ?h }} {other} ?h wdt:P31 wd:Q5 . ?x wikibase:sitelinks ?s }} ORDER BY DESC(?s)")
+        rows = ask(f"SELECT ?x ?s (COUNT(DISTINCT ?h) AS ?n) WHERE {{ VALUES ?c {{ {cs} }} ?x {path} ?c . {{ ?x wdt:P61 ?h }} {other} ?h wdt:P31 wd:Q5 . ?x wikibase:sitelinks ?s }} GROUP BY ?x ?s")
+        rows.sort(key=lambda r: -int(r["s"]) - LIMITS["together"] * (int(r["n"]) > 1))      # things that join two people make the best links
         new = [r["x"] for r in rows if r["x"] not in kind and r["x"] not in NOT_UNITS][:cap]
         kind.update(dict.fromkeys(new, k)); print(k, len(new))
     things = list(kind)
@@ -109,15 +112,36 @@ def main():
     rows = over(people, "?a wdt:P138 ?x . ?a wdt:P31 wd:Q3863 . ?a wikibase:sitelinks ?s", "?x ?a ?s"); seen = set(); fame = collections.Counter(l[2] for l in links)
     for r in sorted(rows, key=lambda r: (-fame[r["x"]], r["a"])):
         if len(seen) < LIMITS["asteroids"]: seen.add(r["a"]); kind[r["a"]] = "asteroid"; links.add((r["a"], "named_after", r["x"], None))
+    # the livelier links: family, partners, shared moments, craters, graves, illnesses
+    for prop, name in (("P3373", "sibling_of"), ("P1327", "worked_with"), ("P3342", "worked_with"), ("P451", "worked_with")): pull(prop, name, False, people)
+    for prop, name, k, least in (("P1344", "took_part_in", "event", LIMITS["event_links"]), ("P119", "buried_at", "grave", LIMITS["grave_links"]), ("P509", "died_of", "disease", LIMITS["illness_links"])):
+        rows = [r for r in over(people, f"?x wdt:{prop} ?t", "?x ?t") if re.fullmatch(r"Q\d+", r["t"]) and r["t"] not in NOT_ILLNESS]
+        n = collections.Counter(r["t"] for r in rows)
+        for r in rows:
+            if n[r["t"]] >= least and kind.get(r["t"], k) == k: kind[r["t"]] = k; links.add((r["x"], name, r["t"], None))
+    had = {(l[0], l[2]) for l in links}
+    for r in over(people, "?x wdt:P800 ?t", "?x ?t"):
+        if kind.get(r["t"]) in KINDS and (r["t"], r["x"]) not in had: links.add((r["x"], "known_for", r["t"], None))
+    kind["Q405"] = "world"; bodies = {q for q, k in kind.items() if k == "world"} | {"Q111", "Q308", "Q313"}; taken = collections.Counter()
+    for r in sorted(over(people, "?c wdt:P138 ?x . ?c wdt:P31/wdt:P279* wd:Q55818 . ?c wdt:P376 ?b", "?x ?c ?b"), key=lambda r: r["c"]):
+        if r["b"] in bodies and taken[r["x"]] < LIMITS["crater_people"]: taken[r["x"]] += 1; kind[r["b"]] = "world"; kind[r["c"]] = "crater"; links |= {(r["c"], "named_after", r["x"], None), (r["c"], "is_on", r["b"], None)}
+    ideas = [q for q, k in kind.items() if k in KINDS]
+    for prop, name, flip in (("P361", "part_of", 0), ("P527", "part_of", 1), ("P279", "kind_of", 0), ("P144", "based_on", 0), ("P2283", "based_on", 0), ("P1269", "part_of", 0), ("P138", "named_after", 0)):
+        for r in over(ideas, f"?x wdt:{prop} ?t", "?x ?t"):
+            if kind.get(r["t"]) in KINDS: links.add((r["t"], name, r["x"], None) if flip else (r["x"], name, r["t"], None))
+    share = collections.defaultdict(set)
+    for a, pr, b, y in links:
+        if pr == "won" and y: share[(b, y)].add(a)
+    links |= {(a, "shared_prize", b, y) for (_, y), g in share.items() for a in g for b in g if a < b}
     links = {l for l in links if l[0] in kind and l[2] in kind and l[0] != l[2]}
-    links |= {(b, p, a, y) for a, p, b, y in links if p == "spouse"}
+    links |= {(b, p, a, y) for a, p, b, y in links if p in BOTH}
     used = {l[0] for l in links} | {l[2] for l in links}
     # names, years, and how widely covered
     name, when, site = {}, {}, {}
     for r in over(used, "?x rdfs:label ?l . FILTER(LANG(?l) = 'en' || LANG(?l) = 'mul') BIND(LANG(?l) AS ?g)", "?x ?l ?g", 1500):
         if r["g"] == "en" or r["x"] not in name: name[r["x"]] = r["l"]
     about = {}
-    for r in over([q for q in used if kind[q] not in ("asteroid", "country", "prize", "field")], "?x schema:description ?l . FILTER(LANG(?l) = 'en')", "?x ?l", 1500): about[r["x"]] = r["l"][:110]
+    for r in over([q for q in used if kind[q] not in ("asteroid", "crater", "country", "prize", "field")], "?x schema:description ?l . FILTER(LANG(?l) = 'en')", "?x ?l", 1500): about[r["x"]] = r["l"][:110]
     for prop in ("P569", "P575", "P619", "P577", "P571"):
         for r in over(used, f"?x wdt:{prop} ?d", "?x ?d", 1500):
             y = year(r["d"])

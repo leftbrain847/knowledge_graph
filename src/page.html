@@ -14,48 +14,66 @@ input{width:100%;font-size:17px;min-height:50px;border-width:2px}button:focus-vi
 #say{font-size:19px;line-height:1.7;font-weight:600;margin:12px 0}#say b{color:var(--accent);background:var(--soft);border-radius:7px;padding:2px 7px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .ask{display:flex;width:100%;justify-content:space-between;margin-top:8px}.ask+.row{margin:8px 0 4px}.ask[aria-expanded=true]{background:var(--soft);border-color:var(--accent)}
 .hit{display:flex;gap:8px;margin-top:8px}.hit>button:first-child{flex:1;min-width:0}.hit strong,.hit em,.hit span{display:block}.hit strong{font-size:17px}.hit em{color:var(--muted);font-size:14px;font-style:normal}.hit span{font-size:15px;margin-top:4px}.plus{font-size:24px;line-height:1;width:52px;text-align:center;color:var(--accent)}.w,.hit span.w{color:var(--warn)}
-.stop{font-weight:600;font-size:17px;border-left:4px solid var(--accent);padding:4px 0 4px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}.stop button{min-width:44px;text-align:center}.way{margin:4px 0 4px 1px;border-left:2px dashed var(--line);padding:6px 0 6px 15px}.way button{display:block;width:100%;margin:6px 0}.way em{display:block;color:var(--muted);font-size:14px;font-style:normal}.way .quiet{width:auto}
+.tale{font-size:18px;line-height:2;margin:4px 0 10px}.box .noun{display:inline;min-height:0;line-height:1.3;padding:1px 6px;border:0;border-radius:6px;background:hsl(var(--h) var(--s) var(--l));color:var(--ink);font-weight:600;-webkit-box-decoration-break:clone;box-decoration-break:clone}.box .noun.end{box-shadow:inset 0 -3px hsl(var(--h) 55% 45%)}
+:root{--s:55%;--l:88%}@media(prefers-color-scheme:dark){:root{--s:32%;--l:27%}}.h0{--h:165}.h1{--h:28}.h2{--h:262}.h3{--h:212}.h4{--h:340}.h5{--h:52}.cats [class^=h]{border-left:6px solid hsl(var(--h) 55% 45%)}
+.joint{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;scroll-margin-top:12px}.next{font-size:18px;margin-bottom:8px}.next b{color:var(--accent)}.steps{display:grid;gap:8px}.steps button{display:flex;justify-content:space-between;align-items:center}h2.sub{font-size:17px;margin:20px 0 0}
 details{margin-top:12px}summary{cursor:pointer;padding:8px 0;color:var(--muted)}ol{margin:0;padding-left:22px;color:var(--muted)}ol b{color:var(--ink)}a{color:var(--accent)}
 </style></head><body><main>
-<h1>Knowledge Graph</h1><p>Everything in science connects. Pick any two things to see how, then keep adding.</p><div class="row" id="first" style="margin-top:10px"></div>
+<h1>Knowledge Graph</h1><p>Everything in science connects. Start anywhere and build a sentence, one link at a time.</p><div class="row" id="first" style="margin-top:10px"></div>
 <section class="box" id="thread" aria-live="polite"></section>
 <section id="item" class="box" hidden></section>
 <section id="find" style="margin-top:24px;scroll-margin-top:8px"><h2 id="findH"></h2><label for="s" hidden>Search</label><input id="s" type="search" autocomplete="off" aria-label="Search everything" placeholder="Search a name, place or idea">
 <div id="crumbs" class="row" style="margin-top:10px"></div><div id="say"></div><div id="best"></div><div id="cats" class="cats" style="margin-top:12px"></div><div id="asks"></div><h3 id="count" aria-live="polite"></h3><div id="hits"></div></section>
 <details id="tries"><summary>Questions to try</summary><div class="row" id="ex"></div></details>
-<details id="how"><summary>How this works</summary><ol><li><b>Find something.</b> Search, or tap a category. The number on each button is how many things are in it.</li><li><b>Narrow it down.</b> Inside a category, tap a question such as "Who trained them?" and choose an answer.</li><li><b>Add it with +.</b> Add a second thing and you get the shortest chain between them.</li><li><b>Keep going.</b> Add a third, a tenth, or tap "Another way" for a different route.</li></ol></details>
+<details id="how"><summary>How this works</summary><ol><li><b>Pick a starting point.</b> Search, or tap a category. The number on each button is how many things are in it. Tap + to begin.</li><li><b>Add a link like a sentence.</b> Choose a broad kind of connection, then the verb, then who or what. Each new link starts broad again.</li><li><b>Or jump.</b> Add anything else with + and the most interesting chain fills the gap. "Another way there" finds a different one.</li><li><b>Tap any highlighted name</b> to read about it. Its color matches its category, and the underlined ones are your own picks.</li></ol></details>
 <p id="about" style="margin-top:24px;font-size:14px"></p>
 </main><script type="application/json" id="data">/*DATA*/</script><script type="module">
 /*CODE*/
-const g = load(WORLD, JSON.parse(document.getElementById("data").textContent)), $ = id => document.getElementById(id), K = WORLD.kinds, P = WORLD.props, SKIP = ["country", "field", "prize"], num = n => n.toLocaleString();
+const g = load(WORLD, JSON.parse(document.getElementById("data").textContent)), $ = id => document.getElementById(id), K = WORLD.kinds, P = WORLD.props, SKIP = ["country", "field", "prize", "org", "crater", "grave"], num = n => n.toLocaleString();
 let q = { kind: null, all: [] }, k = 0, group = null, text = "", ask = null, shown = 20, wide = false, found = [], among = null;
 const thread = [], avoid = new Map();
 const el = (tag, t, cls) => { const e = document.createElement(tag); if (t != null) e.textContent = t; if (cls) e.className = cls; return e; };
 const btn = (t, go, cls, n) => { const b = el("button", t, cls); b.type = "button"; b.onclick = go; if (n != null) b.append(el("span", n, "n")); return b; };
 const cap = s => s[0].toUpperCase() + s.slice(1), dated = it => cap(it.name) + (it.year != null && K[it.kind][2] ? ` (${K[it.kind][2]} ${sayYear(it.year)})` : ""), to = id => $(id).scrollIntoView({ block: "start" });
 const kindAt = (chain, n = chain.length) => { let c = q.kind; for (const x of chain.slice(0, n)) { const s = parse(x); if (s.move) c = s.kind || ({ works_in: "field", won: "prize", born_in: "country", is_in: "country", studied_at: "org", worked_at: "org" }[s.p] || "person"); } return c; };
-// ---- the thread: any number of stops, joined by the shortest chains
-function put(i) { if (thread[thread.length - 1] !== i) thread.push(i); $("item").hidden = true; home(); drawThread(); to("thread"); }
-function way(a, b) { const key = a + ">" + b, skip = avoid.get(key) || new Set(); let p = connect(g, a, b, SKIP, skip); if (!p && skip.size) { avoid.delete(key); p = connect(g, a, b, SKIP); } return p || connect(g, a, b); }
-/** Leave out one more middle stop, starting nearest the end, that still allows a chain. When none is left, go back to the shortest. */
-function reroute(a, b, p) { const key = a + ">" + b, s = new Set(avoid.get(key) || []); for (const f of p.slice(0, -1).reverse()) { const t = new Set(s).add(f.to); if (connect(g, a, b, SKIP, t)) { avoid.set(key, t); return true; } } return false; }
+// ---- the thread: a paragraph that grows. via is the link you chose yourself; without one, the liveliest chain fills the gap.
+const via = []; let broad = null, verb = null, more = 12;
+const fresh = () => { broad = verb = null; more = 12; };
+function put(i, f) { if (thread[thread.length - 1] !== i) { via[thread.length] = f || null; thread.push(i); } fresh(); $("item").hidden = true; if (!f) home(); drawThread(); draw(); to(f ? "joint" : "thread"); }
+const hue = kind => WORLD.start.findIndex(x => x[1].includes(kind));
+const ways = new Map();
+function way(n) { if (via[n]) return [via[n]]; const a = thread[n - 1], b = thread[n], key = a + ">" + b; if (!ways.has(key)) ways.set(key, connect(g, a, b, avoid.get(key)) || connect(g, a, b)); return ways.get(key); }
+/** Leave out one more middle stop, starting nearest the end, that still allows a chain. When none is left, go back to the first. */
+function reroute(a, b, p) { const key = a + ">" + b, s = new Set(avoid.get(key) || []); ways.delete(key); for (const f of p.slice(0, -1).reverse()) { const t = new Set(s).add(f.to); if (connect(g, a, b, t)) { avoid.set(key, t); return; } } avoid.delete(key); }
 function drawThread() {
-  const box = $("thread"); box.replaceChildren(el("h2", "Connect the dots")); 
-  box.hidden = !thread.length; $("first").hidden = !!thread.length; if (!thread.length) { $("findH").textContent = "Find anything"; return; }
-  thread.forEach((i, n) => {
-    if (n) { const a = thread[n - 1], p = way(a, i), w = el("div", null, "way"); let at = a;
-      if (!p) w.append(el("p", "No link recorded between these two."));
-      else { p.forEach(f => { const b = btn(fact(g, at, f), () => walk(f.to)), it = g.items[f.to]; if (it.about && f.to !== i) b.append(el("em", cap(it.about))); w.append(b); at = f.to; });
-        if (p.length > 1) w.append(btn("Another way", () => { if (!reroute(a, i, p)) { avoid.delete(a + ">" + i); drawThread(); } else drawThread(); }, "quiet")); }
-      box.append(w); }
-    const s = el("div", null, "stop"), x = btn("×", () => { thread.splice(n, 1); drawThread(); }); x.setAttribute("aria-label", "Remove " + g.items[i].name); s.append(el("span", dated(g.items[i])), x); box.append(s);
-  });
-  const row = el("div", null, "row"); row.style.marginTop = "14px"; row.append(btn(thread.length < 2 ? "Pick what to connect it to" : "Add another", () => { to("find"); $("s").focus({ preventScroll: true }); }, "go"), btn(thread.length < 2 ? "Surprise me" : "Add a surprise", surprise), btn("Start over", () => { thread.length = 0; avoid.clear(); drawThread(); })); box.append(row);
+  const box = $("thread"); box.replaceChildren(el("h2", "Your thread")); box.hidden = !thread.length; $("first").hidden = !!thread.length; if (!thread.length) return;
+  const word = (i, end) => btn(noun(g, i, false), () => walk(i), `h${hue(g.items[i].kind)} noun` + (end ? " end" : "")), last = thread[thread.length - 1];
+  let para = null; const flush = () => { if (para) { box.append(para); para = null; } };
+  if (thread.length === 1) { const p = el("div", null, "tale"); p.append(word(last, true)); box.append(p); if (g.items[last].about) box.append(el("p", cap(g.items[last].about))); }
+  for (let n = 1; n < thread.length; n++) { const p = way(n), a = thread[n - 1], b = thread[n];
+    if (via[n] && para && via[n - 1]) { para.path.push(p[0]); para.replaceChildren(...tell(g, thread[para.from], para.path).map(x => x.i === undefined ? x : word(x.i, true))); continue; }
+    flush(); para = el("div", null, "tale"); para.from = n - 1; para.path = p || [];
+    if (!p) para.append(`Nothing recorded links ${g.items[a].name} and ${g.items[b].name}.`); else para.append(...tell(g, a, p).map(x => x.i === undefined ? x : word(x.i, x.i === a || x.i === b)));
+    if (p && !via[n] && p.length > 1) { flush(); box.append(btn("Another way there", () => { reroute(a, b, p); drawThread(); }, "quiet")); } }
+  flush(); box.append(joint(last));
+  const row = el("div", null, "row"); row.style.marginTop = "14px"; row.append(btn("Jump to anything", () => { to("find"); $("s").focus({ preventScroll: true }); }), btn("Surprise me", surprise)); if (thread.length > 1) row.append(btn("Undo", () => { thread.pop(); via.length = thread.length; fresh(); drawThread(); draw(); }));
+  row.append(btn("Start over", () => { thread.length = via.length = 0; avoid.clear(); fresh(); drawThread(); draw(); })); box.append(row);
+}
+/** The next link, chosen like a sentence: a broad kind, then the verb, then who or what. Every joint starts broad again. */
+function joint(i) {
+  const box = el("div", null, "joint"); box.id = "joint"; const J = joints(g, i, thread), B = J.find(x => x[0] === broad), V = B && (B[2].find(x => x[0] === verb) || (B[2].length === 1 ? B[2][0] : null));
+  const line = el("div", null, "next"); line.append(el("b", cap(noun(g, i, false))), " " + (V ? V[0] : "…") + (V ? " …" : "")); box.append(line);
+  if (!J.length) { box.append(el("p", "Nothing new to follow from here. Jump to anything instead.")); return box; }
+  const row = el("div", null, V ? "row" : "steps"), again = f => { f(); drawThread(); to("joint"); };
+  if (!B) J.forEach(([t, n]) => row.append(btn(t, () => again(() => { broad = t; verb = null; }), "", num(n))));
+  else if (!V) B[2].forEach(([v, fs]) => row.append(btn(cap(v), () => again(() => { verb = v; more = 12; }), "", num(fs.length))));
+  else { V[1].slice(0, more).forEach(f => row.append(btn(cap(g.items[f.to].name) + (f.year ? `, ${sayYear(f.year)}` : ""), () => put(f.to, f)))); if (V[1].length > more) row.append(btn(`${num(V[1].length - more)} more`, () => again(() => { more += 40; }), "quiet")); }
+  if (B) box.append(btn(V && B[2].length > 1 ? "‹ " + B[0] : "‹ Start broad again", () => again(() => { if (V && B[2].length > 1) verb = null; else broad = verb = null; }), "quiet")); box.append(row); return box;
 }
 const weight = i => g.items[i].out.length + g.items[i].in.length;
-const FAME = g.items.filter(it => !SKIP.includes(it.kind) && it.out.length + it.in.length > ({ person: 9, org: 60 }[it.kind] || 1) && it.kind !== "asteroid").map(it => it.i);
+const FAME = g.items.filter(it => !SKIP.includes(it.kind) && it.out.length + it.in.length > ({ person: 9, org: 60, world: 3 }[it.kind] || 1) && it.kind !== "asteroid").map(it => it.i);
 function surprise() { const pick = () => FAME[Math.floor(Math.random() * FAME.length)]; if (!thread.length) thread.push(pick()); const last = thread[thread.length - 1];
-  for (let n = 0; n < 60; n++) { const i = pick(), p = !thread.includes(i) && connect(g, last, i, SKIP); if (p && p.length > 2 && p.length < 7) { thread.push(i); break; } } $("item").hidden = true; drawThread(); to("thread"); }
+  for (let n = 0; n < 12; n++) { const i = pick(), p = !thread.includes(i) && connect(g, last, i); if (p && p.length > 1 && p.length < 7) { via[thread.length] = null; thread.push(i); break; } } fresh(); $("item").hidden = true; drawThread(); draw(); to("thread"); }
 // ---- finding: search, categories, then questions that narrow
 function home() { q = { kind: null, all: [] }; k = 0; group = null; ask = null; shown = 20; wide = false; text = $("s").value = ""; look(); draw(); }
 function look() { found = search(g, text); among = text.trim() ? new Set(found.map(it => it.i)) : null; }
@@ -83,22 +101,20 @@ function draw() {
   $("findH").textContent = thread.length === 1 ? `What do you want to connect ${g.items[thread[0]].name} to?` : thread.length ? "Add to your thread" : "Find anything"; crumbs(); sentence(); asks();
   const cats = $("cats"), hits = $("hits"), best = $("best"); cats.replaceChildren(); hits.replaceChildren(); best.replaceChildren(); $("count").textContent = "";
   if (!q.kind) { const G = WORLD.start.find(s => s[0] === group), opts = G ? G[1].map(x => [cap(K[x][1]), [x], () => enter(x)]) : WORLD.start.map(([t, ks]) => [t, ks, () => { if (ks.length === 1) enter(ks[0]); else { group = t; draw(); } }]);
-    opts.forEach(([t, ks, go]) => { const n = count(ks), b = btn(t, go, "", num(n)); b.disabled = !n; cats.append(b); });
+    opts.forEach(([t, ks, go]) => { const n = count(ks), b = btn(t, go, `h${hue(ks[0])}`, num(n)); b.disabled = !n; cats.append(b); });
     if (among) { if (!found.length) best.append(el("p", "Nothing here matches that. Try fewer letters or another spelling.")); else { const f = G ? found.filter(it => G[1].includes(it.kind)) : found; if (f.length) best.append(el("h3", `Best matches of ${num(f.length)}`)); f.slice(0, 4).forEach(it => best.append(row(it.i))); if (f.length > 4 || G) best.append(el("h3", "Or narrow by category")); } } return; }
   const all = q.all.filter(c => c?.length); let res = run(g, { kind: q.kind, all }, among); if (among) { const by = new Map(res.map(h => [h.i, h])); res = found.filter(it => by.has(it.i)).map(it => by.get(it.i)); }
   if (!among && (q.kind === "person" || q.kind === "org")) res.sort((a, b) => weight(b.i) - weight(a.i));   // most connected here, not most famous
   $("count").textContent = `${num(res.length)} ${K[q.kind][res.length === 1 ? 0 : 1]}`; res.slice(0, shown).forEach(h => hits.append(row(h.i, h.paths))); if (res.length > shown) hits.append(btn("Show more", () => { shown += 40; draw(); }, "quiet"));
 }
-const WALK = { found_by: ["Found by", "Found"], written_by: ["Written by", "Wrote"], student_of: ["Studied under", "Taught or supervised"], child_of: ["Child of", "Parent of"], spouse: ["Married to", ""], influenced_by: ["Influenced by", "Influenced"], won: ["Won", "Won by"], works_in: ["Worked in", "Worked in this field"], studied_at: ["Studied at", "Studied here"], worked_at: ["Worked at", "Worked here"], named_after: ["Named after", "Namesake of"], born_in: ["Born in what is now", "Born here"], is_in: ["In", "Based here"] };
 function walk(i) {
   const it = g.items[i], box = $("item"); box.hidden = false; box.replaceChildren(el("h2", dated(it))); if (it.about) box.append(el("p", cap(it.about))); if (it.note) box.append(el("p", it.note, "w"));
-  const top = el("div", null, "row"); top.append(btn(thread.length ? "Add to your thread" : "Start a thread here", () => put(i), "go"), btn("Close", () => { box.hidden = true; })); box.append(top); const G = {};
-  for (const [side, back] of [[it.out, 0], [it.in, 1]]) for (const f of side) (G[WALK[f.p][back]] ||= []).push(f);
-  for (const [t, fs] of Object.entries(G)) { box.append(el("h3", `${t} · ${num(fs.length)}`)); const r = el("div", null, "row"), show = n => r.replaceChildren(...fs.slice(0, n).map(f => btn(cap(g.items[f.to].name) + (f.year ? `, ${sayYear(f.year)}` : "") + (f.withdrawn ? " (withdrawn)" : ""), () => walk(f.to), f.withdrawn ? "w" : "")), ...(fs.length > n ? [btn(`${num(fs.length - n)} more`, () => show(n + 40), "quiet")] : [])); show(10); box.append(r); }
+  const top = el("div", null, "row"); top.append(btn(thread.length ? "Add to your thread" : "Start a thread here", () => put(i), "go"), btn("Close", () => { box.hidden = true; })); box.append(top);
+  for (const [t, , vs] of joints(g, i)) { box.append(el("h2", t, "sub")); for (const [v, fs] of vs) { box.append(el("h3", `${cap(v)} · ${num(fs.length)}`)); const r = el("div", null, "row"), show = n => r.replaceChildren(...fs.slice(0, n).map(f => btn(cap(g.items[f.to].name) + (f.year ? `, ${sayYear(f.year)}` : "") + (f.withdrawn ? " (withdrawn)" : ""), () => walk(f.to), f.withdrawn ? "w" : "")), ...(fs.length > n ? [btn(`${num(fs.length - n)} more`, () => show(n + 40), "quiet")] : [])); show(6); box.append(r); } }
   if (it.q) { const a = el("a", "See it on Wikidata"), p = el("p"); a.href = "https://www.wikidata.org/wiki/Q" + it.q; a.rel = "noopener"; a.target = "_blank"; p.append(a); box.append(p); } to("item");
 }
 let wait; $("s").oninput = () => { clearTimeout(wait); wait = setTimeout(() => { text = $("s").value; shown = 20; look(); draw(); }, 120); };
 WORLD.examples.forEach(([t, kind, all]) => $("ex").append(btn(t, () => { home(); q = { kind, all: structuredClone(all) }; k = all.length - 1; draw(); to("find"); })));
-$("about").textContent = `${num(g.items.length)} items and ${num(g.links)} links, pulled from Wikidata (free to use, CC0) on ${g.pulled}. It is a capped slice, so no link means "none recorded here", not "none". Chains skip countries, fields and prizes where they can, since those connect almost everyone. The two withdrawn findings were added by hand.`;
+$("about").textContent = `${num(g.items.length)} items and ${num(g.links)} links, pulled from Wikidata (free to use, CC0) on ${g.pulled}. It is a capped slice, so no link means "none recorded here", not "none". Chains prefer the lively links and use universities and birthplaces last. The two withdrawn findings were added by hand.`;
 $("first").append(btn("Surprise me with a connection", surprise, "go")); drawThread(); look(); draw();
 </script></body></html>

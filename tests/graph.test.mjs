@@ -1,5 +1,5 @@
 import { test } from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
-import { load, run, next, connect, search } from "../src/engine.mjs"; import { say, because, fact } from "../src/words.mjs"; import { WORLD } from "../src/science.mjs"; import { page } from "../build.mjs";
+import { load, run, next, connect, search } from "../src/engine.mjs"; import { say, because, fact, tell, joints } from "../src/words.mjs"; import { WORLD } from "../src/science.mjs"; import { page } from "../build.mjs";
 const data = JSON.parse(readFileSync(new URL("../src/world.json", import.meta.url), "utf8")), g = load(WORLD, data);   // load() is the shape check
 const names = (kind, all) => run(g, { kind, all }).map(h => g.items[h.i].name), id = n => g.items.find(i => i.name === n).i;
 test("a tiny graph answers exactly", () => {
@@ -21,7 +21,7 @@ test("nothing offered is a dead end, and all of it can be said in words", () => 
       for (const x of all) { const chain = [...(q.all[0] || []), x.step]; assert.ok(run(g, { kind, all: [chain] }).length > 0, kind + " " + chain); assert.ok(!/undefined/.test(say(g, x.step).join()), x.step); }
       if (!o.moves.length) break; q = { kind, all: [[...(q.all[0] || []), o.moves[depth % o.moves.length].step]] }; } }
 });
-test("two people connect by a real chain", () => { const p = connect(g, id("Marie Curie"), id("Isaac Newton"), ["country", "field", "prize"]); assert.ok(p.length > 1); assert.equal(p.at(-1).to, id("Isaac Newton")); });
+test("two people connect by a real chain", () => { const p = connect(g, id("Marie Curie"), id("Isaac Newton")); assert.ok(p.length > 1); assert.equal(p.at(-1).to, id("Isaac Newton")); });
 test("answers read as sentences", () => {
   const tell = (who, chain) => because(g, id(who), chain, run(g, { kind: g.items[id(who)].kind, all: [chain] }).find(h => h.i === id(who)).paths[0]);
   assert.match(tell("Nikola Tesla", ["~named_after:unit"]), /^Namesake of the tesla \(.*unit.*\)\.$/);
@@ -31,9 +31,16 @@ test("answers read as sentences", () => {
   assert.match(fact(g, id("Marie Curie"), g.items[id("Marie Curie")].out.find(f => f.p === "spouse")), /^Marie Curie married Pierre Curie/);
 });
 test("old dates keep the year people use", () => assert.equal(g.items[id("Cicero")].year, -105));
-test("search ignores accents", () => assert.ok(search(g, "schon").slice(0, 4).some(i => i.name === "Jan Hendrik Schön")));
+test("search ignores accents", () => assert.ok(search(g, "hendrik schon").slice(0, 1).some(i => i.name === "Jan Hendrik Schön")));
 test("a bad link is refused", () => assert.throws(() => load(WORLD, { ...data, links: [[0, 0, 9e9]] }), /points at nothing/));
 test("every kind and heading is listed", () => { const at = WORLD.start.flatMap(s => s[1]); assert.deepEqual([...at].sort(), Object.keys(WORLD.kinds).sort()); for (const p of Object.values(WORLD.props)) for (const t of p.group) assert.ok(WORLD.order.includes(t), t); });
 test("the page is current", () => assert.equal(readFileSync(new URL("../web/knowledge_graph.html", import.meta.url), "utf8"), page()));
-test("another way avoids the first route", () => { const a = id("Higgs boson"), b = id("Isaac Newton"), skip = ["country", "field", "prize"], one = connect(g, a, b, skip), two = connect(g, a, b, skip, new Set(one.slice(1, -1).map(f => f.to))); assert.ok(!two || two.length >= one.length); });
+test("another way avoids the first route", () => { const a = id("Higgs boson"), b = id("Isaac Newton"), one = connect(g, a, b), two = connect(g, a, b, new Set(one.slice(1, -1).map(f => f.to))); assert.notDeepEqual(two?.map(f => f.to), one.map(f => f.to)); });
 test("search looks in descriptions and can be limited to its matches", () => { const s = search(g, "chemist"); assert.ok(s.length > 100); const among = new Set(s.map(i => i.i)); assert.ok(run(g, { kind: "person", all: [["won"]] }, among).every(h => among.has(h.i))); });
+test("chains are mostly not about universities", () => { const F = g.items.filter(i => i.out.length + i.in.length > 4 && !["country", "field", "prize", "org"].includes(i.kind)); let n = 0, dull = 0;
+  for (let k = 0; k < 40; k++) { const p = connect(g, F[(k * 7919) % F.length].i, F[(k * 104729 + 13) % F.length].i) || []; n += p.length; dull += p.filter(f => /_at$/.test(f.p) && f.p !== "buried_at").length; } assert.ok(dull / n < 0.15, `${dull} of ${n}`); });
+test("a chain reads as one sentence, and every joint starts broad in the same order", () => {
+  const a = id("Higgs boson"), t = tell(g, a, connect(g, a, id("Marie Curie"))).map(x => x.i === undefined ? x : g.items[x.i].name).join(""); assert.match(t, /^Higgs boson .*\.$/); assert.ok(!/undefined|@|\{/.test(t), t);
+  const order = WORLD.broad.map(b => b[0]); for (const it of g.items.slice(0, 3000)) { const at = joints(g, it.i).map(j => order.indexOf(j[0])); assert.deepEqual(at, [...at].sort((x, y) => x - y)); assert.equal(joints(g, it.i).reduce((n, j) => n + j[1], 0), it.out.length + it.in.length, it.name); }
+});
+test("every property has a verb, a dullness and a broad heading", () => { const all = WORLD.broad.flatMap(b => b[1]); for (const p in WORLD.props) { assert.ok(WORLD.verb[p], p); assert.ok(all.includes(p), p); if (!WORLD.skip.some(k => ({ field: "works_in", prize: "won" })[k] === p)) assert.ok(WORLD.dull[p], p); } });

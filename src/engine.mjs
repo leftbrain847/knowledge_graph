@@ -86,17 +86,20 @@ export function next(g, q, k, among, limit = { states: 400, work: 3000000 }) {
   const list = m => [...m].map(([step, n]) => ({ step, n })).sort((a, b) => b.n - a.n);
   return { more, moves: list(moves), pins: last ? list(pins) : [], spans: spans.size > 1 ? list(spans).sort((a, b) => parse(a.step).from - parse(b.step).from) : [] };
 }
-/** The shortest chain between two items, leaving out the kinds in skip and the items in avoid, or null. */
-export function connect(g, a, b, skip = [], avoid = new Set()) {
-  const from = new Map([[a, null]]); let edge = [a];
-  while (edge.length && !from.has(b)) {
-    const then = [];
-    for (const at of edge) for (const [side, back] of [[g.items[at].out, false], [g.items[at].in, true]]) for (const f of side)
-      if (!from.has(f.to) && (f.to === b || !skip.includes(g.items[f.to].kind) && !avoid.has(f.to))) { from.set(f.to, { at, f: { ...f, back } }); then.push(f.to); }
-    edge = then;
+/** The liveliest chain between two items, or null: each link costs what world.dull says, and more if it repeats the one before. Leaves out world.skip kinds and the items in avoid. */
+export function connect(g, a, b, avoid = new Set()) {
+  const { dull = {}, again = 0, skip = [] } = g.world, best = new Map(), heap = [[0, a, "", null]], names = Object.keys(g.world.props);
+  const push = x => { let i = heap.push(x) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], x = heap.pop(); if (heap.length) { heap[0] = x; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return top; };
+  while (heap.length) {
+    const [cost, at, came, from] = pop(), key = at * 64 + names.indexOf(came) + 1; if (best.has(key)) continue; best.set(key, 1);
+    if (at === b) { const out = []; for (let s = [cost, at, came, from]; s[3]; s = s[3].state) out.unshift(s[3].f); return out; }
+    for (const [side, back] of [[g.items[at].out, false], [g.items[at].in, true]]) for (const f of side) {
+      if (f.to !== b && (f.to === a || avoid.has(f.to) || skip.includes(g.items[f.to].kind))) continue;
+      push([cost + (dull[f.p] ?? 2) + (f.p === came ? again : 0), f.to, f.p, { state: [cost, at, came, from], f: { ...f, back } }]);
+    }
   }
-  if (!from.has(b)) return null;
-  const out = []; for (let s = from.get(b); s; s = from.get(s.at)) out.unshift(s.f); return out;
+  return null;
 }
 const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 /** Every item whose name or description has all the words, best match first: name before description, then best connected. */
