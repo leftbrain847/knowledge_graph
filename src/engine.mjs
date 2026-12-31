@@ -3,7 +3,7 @@
 //   "prop" follows a link, "~prop:kind" follows it backward to that kind, "=5" keeps one item (its index), "@1800:1899" keeps a span of years.
 // A chain never returns to the item it started from, nor straight back to the one it just left.
 export function load(world, data) {
-  const kinds = [...data.kinds], items = data.items.map(([q, k, name, year, about], i) => ({ i, q, kind: kinds[k], name, year, about: about || "", out: [], in: [] }));
+  const kinds = [...data.kinds], items = data.items.map(([q, k, name, year, about, fame], i) => ({ i, q, kind: kinds[k], name, year, about: about || "", fame: fame || 0, out: [], in: [] }));
   const props = data.props, g = { world, items, pulled: data.pulled, links: 0, byKind: {} };
   const join = (a, p, b, extra = {}) => { if (!world.props[p]) throw new Error("unknown property " + p); if (!items[a] || !items[b]) throw new Error(p + " points at nothing");
     items[a].out.push({ p, to: b, ...extra }); if (!world.props[p].both) items[b].in.push({ p, to: a, ...extra }); g.links++; };
@@ -88,15 +88,16 @@ export function next(g, q, k, among, limit = { states: 400, work: 3000000 }) {
 }
 /** The liveliest chain between two items, or null: each link costs what world.dull says, and more if it repeats the one before. Leaves out world.skip kinds and the items in avoid. */
 export function connect(g, a, b, avoid = new Set(), flat = false) {
-  const { skip = [] } = g.world, dull = flat ? {} : g.world.dull || {}, again = flat ? 0 : g.world.again || 0, best = new Map(), heap = [[0, a, "", null]], names = Object.keys(g.world.props);
+  const { skip = [] } = g.world, dull = flat ? {} : g.world.dull || {}, again = flat ? 0 : g.world.again || 0, best = new Uint8Array(g.items.length * 64), first = new Float64Array(g.items.length).fill(Infinity), heap = [[0, a, "", null]], names = Object.fromEntries(Object.keys(g.world.props).map((p, n) => [p, n + 1])), shut = g.items.map(it => skip.includes(it.kind));
   const push = x => { let i = heap.push(x) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
   const pop = () => { const top = heap[0], x = heap.pop(); if (heap.length) { heap[0] = x; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return top; };
   while (heap.length) {
-    const [cost, at, came, from] = pop(), key = at * 64 + names.indexOf(came) + 1; if (best.has(key)) continue; best.set(key, 1);
-    if (at === b) { const out = []; for (let s = [cost, at, came, from]; s[3]; s = s[3].state) out.unshift(s[3].f); return out; }
-    for (const [side, back] of [[g.items[at].out, false], [g.items[at].in, true]]) for (const f of side) {
-      if (f.to !== b && (f.to === a || avoid.has(f.to) || skip.includes(g.items[f.to].kind))) continue;
-      push([cost + (dull[f.p] ?? 2) + (f.p === came ? again : 0), f.to, f.p, { state: [cost, at, came, from], f: { ...f, back } }]);
+    const [cost, at, came, from] = pop(), key = at * 64 + (names[came] || 0); if (best[key]) continue; best[key] = 1; if (cost < first[at]) first[at] = cost;
+    if (at === b) { const out = []; for (let s = [cost, at, came, from]; s[3]; s = s[3].state) out.unshift({ ...s[3].f, back: s[3].back }); return out; }
+    const state = [cost, at, came, from]; for (const [side, back] of [[g.items[at].out, false], [g.items[at].in, true]]) for (const f of side) {
+      if (f.to !== b && (f.to === a || avoid.has(f.to) || shut[f.to])) continue;
+      const next = cost + (dull[f.p] ?? 2) + (f.p === came ? again : 0); if (next > first[f.to] + again) continue;   // however it goes on, an earlier way here does better
+      push([next, f.to, f.p, { state, f, back }]);
     }
   }
   return null;
@@ -110,23 +111,25 @@ export function touch(g, a, path) {
  * The last two grow many chains at once and keep the best scoring, never one that can no longer arrive in time. */
 export function routes(g, a, b, { beam = 260, extra = 4, most = 9, fan = 50 } = {}) {
   const shortest = connect(g, a, b, undefined, true); if (!shortest) return null;
-  const W = g.world, skip = W.skip || [], sides = i => [[g.items[i].out, false], [g.items[i].in, true]], far = new Map([[b, 0]]); let edge = [b];
-  while (edge.length) { const then = []; for (const at of edge) { if (at !== b && skip.includes(g.items[at].kind)) continue; for (const [side] of sides(at)) for (const f of side) if (!far.has(f.to)) { far.set(f.to, far.get(at) + 1); then.push(f.to); } } edge = then; }
+  const W = g.world, skip = W.skip || [], sides = i => [[g.items[i].out, false], [g.items[i].in, true]], far = new Int16Array(g.items.length).fill(-1), shut = g.items.map(it => skip.includes(it.kind)); far[b] = 0; let edge = [b];
+  while (edge.length) { const then = []; for (const at of edge) { if (at !== b && shut[at]) continue; for (const [side] of sides(at)) for (const f of side) if (far[f.to] < 0) { far[f.to] = far[at] + 1; then.push(f.to); } } edge = then; }
   if (!g.rare) { const n = {}; g.sort = (at, f) => (f.back ? g.items[f.to].kind + f.p + g.items[at].kind : g.items[at].kind + f.p + g.items[f.to].kind); for (const it of g.items) for (const f of it.out) { const k = g.sort(it.i, f); n[k] = (n[k] || 0) + 1; } g.rare = n; g.cat = g.items.map(it => W.start.findIndex(x => x[1].includes(it.kind))); }
-  const props = Object.keys(W.props), L = Math.min(most, Math.max(shortest.length + extra, 6)), bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
-  const age = i => { const y = g.items[i].year; return y == null ? 0 : 1 << Math.max(0, Math.min(24, Math.floor(y / 100) + 4)); };
+  // How unusual each link is, worked out once per link and direction.
+  if (!g.odd) { g.odd = new Map(); for (const it of g.items) for (const side of [it.out, it.in]) for (const f of side) g.odd.set(f, Math.log(g.links / g.rare[g.sort(it.i, side === it.in ? { ...f, back: true } : f)])); }
+  const props = Object.fromEntries(Object.keys(W.props).map((p, n) => [p, 1 << n])), L = Math.min(most, Math.max(shortest.length + extra, 6)), bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
+  g.age ||= g.items.map(({ year: y }) => y == null ? 0 : 1 << Math.max(0, Math.min(24, Math.floor(y / 100) + 4))); const age = i => g.age[i], was = (s, i) => { for (; s; s = s.from) if (s.at === i) return true; return false; };
   const grow = score => {
-    let live = [{ at: a, seen: [a], path: [], cats: 1 << g.cat[a], links: 0, ages: age(a), odd: 0 }], best = null;
+    let live = [{ at: a, from: null, f: null, back: false, n: 0, cats: 1 << g.cat[a], links: 0, ages: age(a), odd: 0 }], best = null;
     for (let d = 1; d <= L && live.length; d++) {
       const then = [];
       for (const s of live) for (const [side, back] of sides(s.at)) {
-        const ok = side.filter(f => !s.seen.includes(f.to) && far.has(f.to) && far.get(f.to) <= L - d && (f.to === b || !skip.includes(g.items[f.to].kind))), step = Math.max(1, ok.length / fan);
-        for (let x = 0; x < ok.length; x += step) { const e = ok[Math.floor(x)], f = { ...e, back }, n = { at: f.to, seen: [...s.seen, f.to], path: [...s.path, f], cats: s.cats | 1 << g.cat[f.to], links: s.links | 1 << props.indexOf(f.p), ages: s.ages | age(f.to), odd: s.odd + Math.log(g.links / g.rare[g.sort(s.at, f)]) };
+        const ok = side.filter(f => far[f.to] >= 0 && far[f.to] <= L - d && (f.to === b || !shut[f.to]) && !was(s, f.to)), step = Math.max(1, ok.length / fan);
+        for (let x = 0; x < ok.length; x += step) { const f = ok[Math.floor(x)], n = { at: f.to, from: s, f, back, n: s.n + 1, cats: s.cats | 1 << g.cat[f.to], links: s.links | props[f.p], ages: s.ages | age(f.to), odd: s.odd + g.odd.get(f), score: 0 };
           n.score = score(n, bits); if (f.to === b) { if (!best || n.score > best.score) best = n; } else then.push(n); }
       }
       const per = new Map(), mix = new Map(); live = then.sort((x, y) => y.score - x.score).filter(n => { const c = per.get(n.at) || 0; if (c >= 2) return false; const m = n.cats, k = mix.get(m) || 0; if (k >= 45) return false; per.set(n.at, c + 1); mix.set(m, k + 1); return true; }).slice(0, beam);
     }
-    return best?.path || shortest;
+    if (!best) return shortest; const out = []; for (let s = best; s.from; s = s.from) out.unshift({ ...s.f, back: s.back }); return out;
   };
   // Most colors: every (item, colors so far) pair is reached once, by its shortest chain, so no colorful detour is dropped early.
   const colorful = () => {
@@ -134,14 +137,14 @@ export function routes(g, a, b, { beam = 260, extra = 4, most = 9, fan = 50 } = 
     const back1 = (key, to) => { for (let k = key; k != null; k = was.get(k)?.key) if (Math.floor(k / 64) === to) return true; return false; };
     for (let d = 1; d <= L && live.length; d++) { const then = [];
       for (const key of live) { const at = Math.floor(key / 64), mask = key % 64; if (at === b) continue;
-        for (const [side, back] of sides(at)) for (const e of side) { if (!far.has(e.to) || far.get(e.to) > L - d || (e.to !== b && skip.includes(g.items[e.to].kind))) continue;
-          const to = e.to * 64 + (mask | 1 << g.cat[e.to]); if (was.has(to) || back1(key, e.to)) continue; was.set(to, { key, f: { ...e, back } }); then.push(to); if (e.to === b && bits(to % 64) > most) { most = bits(to % 64); best = to; } } }
+        for (const [side, back] of sides(at)) for (const e of side) { if (far[e.to] < 0 || far[e.to] > L - d || (e.to !== b && shut[e.to])) continue;
+          const to = e.to * 64 + (mask | 1 << g.cat[e.to]); if (was.has(to) || back1(key, e.to)) continue; was.set(to, { key, f: e, back }); then.push(to); if (e.to === b && bits(to % 64) > most) { most = bits(to % 64); best = to; } } }
       live = then; }
-    if (best == null) return shortest; const out = []; for (let s = was.get(best); s; s = was.get(s.key)) out.unshift(s.f); return out;
+    if (best == null) return shortest; const out = []; for (let s = was.get(best); s; s = was.get(s.key)) out.unshift({ ...s.f, back: s.back }); return out;
   };
   const w = W.wide || { cats: 4, links: 2, ages: 1, step: 1.2 };
-  const strangest = grow(n => n.odd - 3.2 * n.path.length), liveliest = connect(g, a, b), worth = p => { const t = touch(g, a, p); return w.cats * t.wide + w.links * t.links + w.ages * t.ages - w.step * p.length; };
-  const widest = [grow((n, c) => w.cats * c(n.cats) + w.links * c(n.links) + w.ages * c(n.ages) - w.step * n.path.length), colorful(), strangest, liveliest, shortest].sort((x, y) => worth(y) - worth(x))[0];
+  const strangest = grow(n => n.odd - 3.2 * n.n), liveliest = connect(g, a, b), worth = p => { const t = touch(g, a, p); return w.cats * t.wide + w.links * t.links + w.ages * t.ages - w.step * p.length; };
+  const widest = [grow((n, c) => w.cats * c(n.cats) + w.links * c(n.links) + w.ages * c(n.ages) - w.step * n.n), colorful(), strangest, liveliest, shortest].sort((x, y) => worth(y) - worth(x))[0];
   return { widest, strangest, liveliest, shortest };
 }
 const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -151,5 +154,5 @@ export function search(g, text) {
   g.plain ||= g.items.map(it => [plain(it.name), plain(it.about)]); const hit = [];
   g.items.forEach((it, i) => { const [n, d] = g.plain[i]; if (!words.every(w => n.includes(w) || d.includes(w))) return;
     const at = n.indexOf(words.join(" ")), rank = at === 0 && n.length === words.join(" ").length ? -1 : at === 0 ? 0 : at > 0 && n[at - 1] === " " ? 1 : words.every(w => n.includes(w)) ? 2 : 3; hit.push([rank, -(it.out.length + it.in.length), it]); });
-  return hit.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(h => h[2]);
+  return hit.sort((a, b) => a[0] - b[0] || a[1] - b[1] || b[2].fame - a[2].fame).map(h => h[2]);
 }

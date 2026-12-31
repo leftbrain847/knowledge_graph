@@ -16,7 +16,8 @@ export const WORLD = {
     thinker: ["thinkers", /philosoph|writer|\bpoet|author|theolog|historian|linguist|playwright|novelist|econom|sociolog|orientalist|philolog|essayist|journalist|humanist|jurist|lawyer|scholar|egyptolog|archaeolog|anthropolog|rabbi|priest|bishop|jesuit|\bmonk|friar|reformer|rhetor|political theorist/, /philosoph|econom|history|linguist|theolog|literature|law|archaeolog/],
     doctor: ["life scientists", /physician|doctor|biolog|botan|zoolog|anatom|surgeon|patholog|neuro|psych|physiolog|medic|pharmac|naturalist|genetic|dermatolog|ophthalm|pediatric|entomolog|immunolog|oncolog|virolog|cardiolog|internist|nurse|paleont|epidemiolog|endocrin/, /medicine|biolog|botan|zoolog|anatom|physiolog|genetic|neuro|psych|patholog/],
     physicist: ["physicists", /physicist|physicien/, /physics|mechanics|optics|electro|thermo|relativity/],
-    astronomer: ["astronomers", /astronom|astrophys|cosmolog|astrolog|planetary|selenograph|astronaut|cosmonaut/, /astronom|astrophys|cosmolog/],
+    astronomer: ["astronomers", /astronom|astrophys|cosmolog|astrolog|planetary|selenograph/, /astronom|astrophys|cosmolog/],
+    astronaut: ["astronauts", /astronaut|cosmonaut|taikonaut/, /^$/],
     chemist: ["chemists", /chemi|alchem|metallurg/, /chemi/],
     inventor: ["inventors", /engineer|invent|industrialist|architect|instrument maker|optician|watchmaker|clockmaker|business|entrepreneur|manufactur|designer/, /engineer/],
     artist: ["artists", /painter|sculptor|composer|\bartist|engraver|photographer|musician|\bactor|actress|singer|dancer|illustrator/, /painting|sculpture|music/],
@@ -36,6 +37,7 @@ export const WORLD = {
     worked_with: { says: ["worked closely with", "worked closely with"], group: ["Who did they work with?", "Who did they work with?"], both: true },
     shared_prize: { says: ["won the same prize in the same year as", "won the same prize in the same year as"], group: ["Who did they work with?", "Who did they work with?"], both: true },
     known_for: { says: ["is known for", "made {} famous"], group: ["What are they known for?", "Who is known for it?"] },
+    flew_on: { says: ["flew on", "carried"], group: ["What were they part of?", "Who was part of it?"] },
     took_part_in: { says: ["took part in", "was attended by"], group: ["What were they part of?", "Who was part of it?"], hub: true },
     buried_at: { says: ["is buried at", "is the resting place of"], group: ["How did they die, and where are they buried?", "Who is buried there?"], hub: true },
     died_of: { says: ["died of", "killed"], group: ["How did they die, and where are they buried?", "Who died of it?"], hub: true },
@@ -61,14 +63,14 @@ export const WORLD = {
   pinFirst: ["prize", "event", "grave", "field", "org", "country"],
   // At every joint of a thread the choice starts broad again, always in this order: [heading, the links under it].
   broad: [["Discoveries and work", ["found_by", "known_for", "written_by"]], ["Names and honors", ["named_after", "won"]], ["People", ["student_of", "worked_with", "shared_prize", "spouse", "child_of", "sibling_of", "influenced_by"]],
-    ["Ideas", ["based_on", "part_of", "kind_of"]], ["Life, places and fields", ["took_part_in", "died_of", "buried_at", "is_on", "born_in", "is_in", "studied_at", "worked_at", "works_in"]]],
+    ["Ideas", ["based_on", "part_of", "kind_of"]], ["Life, places and fields", ["flew_on", "took_part_in", "died_of", "buried_at", "is_on", "born_in", "is_in", "studied_at", "worked_at", "works_in"]]],
   // the verb on its own, forward and backward
   verb: { found_by: ["was discovered by", "discovered"], written_by: ["was written by", "wrote"], student_of: ["studied under", "taught"], child_of: ["was a child of", "was a parent of"], sibling_of: ["was a sibling of", "was a sibling of"], spouse: ["married", "married"],
     influenced_by: ["was influenced by", "influenced"], won: ["won", "was won by"], works_in: ["worked in", "was worked on by"], studied_at: ["studied at", "taught students like"], worked_at: ["worked at", "employed"], named_after: ["is named after", "gave a name to"],
     born_in: ["was born in what is now", "is the birthplace of"], is_in: ["is in", "is home to"], worked_with: ["worked closely with", "worked closely with"], shared_prize: ["won the same prize as", "won the same prize as"], known_for: ["is known for", "was made famous by"],
-    took_part_in: ["took part in", "was attended by"], buried_at: ["is buried at", "is the resting place of"], died_of: ["died of", "killed"], is_on: ["is on", "has the crater"], part_of: ["is part of", "includes"], kind_of: ["is a kind of", "includes the kind"], based_on: ["builds on", "led to"] },
+    flew_on: ["flew on", "carried"], took_part_in: ["took part in", "was attended by"], buried_at: ["is buried at", "is the resting place of"], died_of: ["died of", "killed"], is_on: ["is on", "has the crater"], part_of: ["is part of", "includes"], kind_of: ["is a kind of", "includes the kind"], based_on: ["builds on", "led to"] },
   // How dull each link is in a chain: the lower, the sooner it is used. again: the extra price of the same link twice running. Kinds in skip are only ever the ends.
-  dull: { spouse: 1, sibling_of: 1, child_of: 1, worked_with: 1, found_by: 1, known_for: 1.2, named_after: 1.3, influenced_by: 1.2, based_on: 1.2, part_of: 1.5, kind_of: 2, written_by: 1.2, shared_prize: 1.3, took_part_in: 1.5, died_of: 1.8, buried_at: 1.8, is_on: 3, student_of: 2.6, born_in: 6, is_in: 7, studied_at: 6, worked_at: 6 },
+  dull: { spouse: 1, sibling_of: 1, child_of: 1, worked_with: 1, found_by: 1, known_for: 1.2, named_after: 1.3, influenced_by: 1.2, based_on: 1.2, part_of: 1.5, kind_of: 2, written_by: 1.2, shared_prize: 1.3, flew_on: 1.1, took_part_in: 1.5, died_of: 1.8, buried_at: 1.8, is_on: 3, student_of: 2.6, born_in: 6, is_in: 7, studied_at: 6, worked_at: 6 },
   // The widest route: points for each new category, link type and century it touches, minus a little per step.
   wide: { cats: 12, links: 1.5, ages: 0.6, step: 1.2 },
   // The ways to connect two things: [name, what it means]. {kinds}, {all}, {steps}, {rare} and {links} are filled in for the story on screen.
@@ -82,7 +84,11 @@ export const WORLD = {
     ["Who has both a unit and an asteroid?", "person", [["~named_after:unit"], ["~named_after:asteroid"]]],
     ["Space missions named after someone who found a moon, planet or comet", "mission", [["named_after", "~found_by:world"]]],
     ["Inventors whose teacher found an element", "person", [["~found_by:invention"], ["student_of", "~found_by:element"]]],
-    ["People with a withdrawn finding", "person", [["~found_by:finding"]]]
+    ["People with a withdrawn finding", "person", [["~found_by:finding"]]],
+    ["Astronauts with an asteroid named after them", "person", [["flew_on"], ["~named_after:asteroid"]]],
+    ["Prize winners with a child who won one too", "person", [["won"], ["~child_of:person", "won"]]],
+    ["Prize winners who taught two generations of winners", "person", [["won"], ["~student_of:person", "won"], ["~student_of:person", "~student_of:person", "won"]]],
+    ["Diseases that killed someone who won a prize", "disease", [["~died_of:person", "won"]]]
   ],
   // Written by hand: Wikidata doesn't record these. [kind, name, year, property, target, withdrawn, note]
   extra: [

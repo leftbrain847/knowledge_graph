@@ -37,7 +37,7 @@ const PHRASE = {
   named_after: [["Named after @", "named after @"], ["Namesake of @", "the namesake of @"]], born_in: [["Born in what is now @", "who was born in what is now @"], ["Birthplace of @", "the birthplace of @"]],
   sibling_of: [["Sibling of @", "a sibling of @"], ["Sibling of @", "a sibling of @"]], worked_with: [["Worked closely with @", "who worked closely with @"], ["Worked closely with @", "who worked closely with @"]],
   shared_prize: [["Won the same prize as @", "who won the same prize as @"], ["Won the same prize as @", "who won the same prize as @"]], known_for: [["Known for @", "who is known for @"], ["Made famous by @", "made famous by @"]],
-  took_part_in: [["Took part in @", "who took part in @"], ["Attended by @", "attended by @"]], buried_at: [["Buried at @", "who is buried at @"], ["Resting place of @", "the resting place of @"]],
+  flew_on: [["Flew on @", "who flew on @"], ["Carried @", "which carried @"]], took_part_in: [["Took part in @", "who took part in @"], ["Attended by @", "attended by @"]], buried_at: [["Buried at @", "who is buried at @"], ["Resting place of @", "the resting place of @"]],
   died_of: [["Died of @", "who died of @"], ["Killed @", "which killed @"]], is_on: [["On @", "on @"], ["Home to @", "home to @"]], part_of: [["Part of @", "part of @"], ["Includes @", "which includes @"]],
   kind_of: [["A kind of @", "a kind of @"], ["Includes @", "which includes @"]], based_on: [["Builds on @", "which builds on @"], ["Led to @", "which led to @"]],
   is_in: [["In @", "in @"], ["Home to @", "home to @"]]
