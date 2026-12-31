@@ -60,6 +60,8 @@ export const WORLD = {
   wide: { cats: 12, links: 1.5, ages: 0.6, step: 1.2 },
   routes: { widest: ["Widest", "the most colors"], strangest: ["Strangest", "the rarest kinds of link"], liveliest: ["Liveliest", "people and ideas over places"], shortest: ["Shortest", "fewest steps"] },
   again: 1.4, skip: ["field", "prize"],
+  // The page opens on one of these, already connected.
+  openers: [["Higgs boson", "Marie Curie"], ["Isaac Newton", "aspirin"], ["mass–energy equivalence", "Tycho"], ["zipper", "Uranus"], ["Turing test", "hydrogen"], ["malaria", "gravity"], ["Nikola Tesla", "Fibonacci number"], ["William Shakespeare", "electron"], ["Halley's Comet", "computer"], ["Charles Darwin", "Neptune"]],
   examples: [
     ["Elements found by a student of another element's finder", "element", [["found_by", "student_of", "~found_by:element"]]],
     ["Prize winners taught by a prize winner", "person", [["won"], ["student_of", "won"]]],

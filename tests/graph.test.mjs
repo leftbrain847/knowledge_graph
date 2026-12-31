@@ -49,3 +49,5 @@ test("the four routes arrive, and each is the best at its own thing", () => {
     for (const m in WORLD.routes) { at = a; for (const f of R[m]) { assert.ok(g.items[at][f.back ? "in" : "out"].some(e => e.p === f.p && e.to === f.to)); at = f.to; } assert.equal(at, b, m); assert.equal(new Set(R[m].map(f => f.to)).size, R[m].length); assert.ok(R[m].length >= R.shortest.length); }
     assert.ok(touch(g, a, R.widest).wide >= Math.max(...["liveliest", "shortest", "strangest"].map(m => touch(g, a, R[m]).wide))); }
 });
+test("the page opens on real, connected pairs", () => { for (const [x, y] of WORLD.openers) { const R = routes(g, id(x), id(y)); assert.ok(R && touch(g, id(x), R.widest).wide >= 4, x + " " + y); } });
+test("the page's script has no clashing names or syntax errors", async () => { const { writeFileSync, mkdtempSync } = await import("node:fs"), { execFileSync } = await import("node:child_process"), { tmpdir } = await import("node:os"); const f = mkdtempSync(tmpdir() + "/kg-") + "/page.mjs"; writeFileSync(f, page().split('<script type="module">')[1].split("</script>")[0]); execFileSync(process.execPath, ["--check", f]); });

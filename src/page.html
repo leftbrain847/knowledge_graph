@@ -1,128 +1,83 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Knowledge Graph</title><meta name="description" content="Build a question about science by tapping, and follow the links that answer it.">
+<title>Knowledge Graph</title><meta name="description" content="Pick any two things in science and read how they connect.">
 <style>
-:root{--bg:#f4f1ea;--card:#fff;--ink:#1d2330;--muted:#5d6472;--line:#d9d4c8;--accent:#1f5f5b;--soft:#e0eeeb;--on:#fff;--warn:#8a3b12;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#14181d;--card:#1d232a;--ink:#edeff2;--muted:#a3abb7;--line:#343c46;--accent:#7fd0c7;--soft:#223835;--on:#10201e;--warn:#f0a77c}}
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1d2330;--muted:#5d6472;--line:#d9d4c8;--accent:#1f5f5b;--on:#fff;--s:55%;--l:88%;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#14181d;--card:#1d232a;--ink:#edeff2;--muted:#a3abb7;--line:#343c46;--accent:#7fd0c7;--on:#10201e;--s:32%;--l:27%}}
+.h0{--h:165}.h1{--h:28}.h2{--h:262}.h3{--h:212}.h4{--h:340}.h5{--h:52}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:680px;margin:auto;padding:20px 16px 60px}h1{font-size:26px;margin:0}h2{font-size:19px;margin:0 0 8px}h3{font-size:14px;margin:16px 0 6px;color:var(--muted);font-weight:600}
-p{margin:6px 0;color:var(--muted)}button,input{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 12px;text-align:left}button{cursor:pointer}
-input{width:100%;font-size:17px;min-height:50px;border-width:2px}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.row{display:flex;flex-wrap:wrap;gap:8px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px;scroll-margin-top:8px}.box button{background:var(--bg)}.go,.box .go{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
-.quiet,.box .quiet{border-color:transparent;background:none;color:var(--accent);padding-left:0}.n{color:var(--accent);font-weight:600;margin-left:8px;font-variant-numeric:tabular-nums}
-.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cats button{min-height:64px;font-weight:600}.cats .n{display:block;margin:0;font-size:20px}.cats button:disabled{opacity:.4}
-#say{font-size:19px;line-height:1.7;font-weight:600;margin:12px 0}#say b{color:var(--accent);background:var(--soft);border-radius:7px;padding:2px 7px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.ask{display:flex;width:100%;justify-content:space-between;margin-top:8px}.ask+.row{margin:8px 0 4px}.ask[aria-expanded=true]{background:var(--soft);border-color:var(--accent)}
-.hit{display:flex;gap:8px;margin-top:8px}.hit>button:first-child{flex:1;min-width:0}.hit strong,.hit em,.hit span{display:block}.hit strong{font-size:17px}.hit em{color:var(--muted);font-size:14px;font-style:normal}.hit span{font-size:15px;margin-top:4px}.plus{font-size:24px;line-height:1;width:52px;text-align:center;color:var(--accent)}.w,.hit span.w{color:var(--warn)}
-.tale{font-size:18px;line-height:2;margin:4px 0 10px}.box .noun{display:inline;min-height:0;line-height:1.3;padding:1px 6px;border:0;border-radius:6px;background:hsl(var(--h) var(--s) var(--l));color:var(--ink);font-weight:600;-webkit-box-decoration-break:clone;box-decoration-break:clone}.box .noun.end{box-shadow:inset 0 -3px hsl(var(--h) 55% 45%)}
-:root{--s:55%;--l:88%}@media(prefers-color-scheme:dark){:root{--s:32%;--l:27%}}.h0{--h:165}.h1{--h:28}.h2{--h:262}.h3{--h:212}.h4{--h:340}.h5{--h:52}.cats [class^=h]{border-left:6px solid hsl(var(--h) 55% 45%)}
-.ways{display:grid;gap:8px;margin:0 0 18px}.ways button{display:block;width:100%}.ways [aria-pressed=true]{border:2px solid var(--accent)}.ways .name{font-size:14px;color:var(--muted)}.ways strong{color:var(--ink);font-size:16px}.ways small{color:var(--muted);font-size:13px}.strip{display:flex;gap:3px;margin:6px 0 4px}.strip i{flex:1;height:16px;max-width:44px;border-radius:4px;background:hsl(var(--h) 55% 50%)}
-.joint{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;scroll-margin-top:12px}.next{font-size:18px;margin-bottom:8px}.next b{color:var(--accent)}.steps{display:grid;gap:8px}.steps button{display:flex;justify-content:space-between;align-items:center}h2.sub{font-size:17px;margin:20px 0 0}
-details{margin-top:12px}summary{cursor:pointer;padding:8px 0;color:var(--muted)}ol{margin:0;padding-left:22px;color:var(--muted)}ol b{color:var(--ink)}a{color:var(--accent)}
+main{max-width:640px;margin:auto;padding:16px 16px 60px}h1{font-size:15px;margin:0;color:var(--muted);font-weight:600}h2{font-size:17px;margin:28px 0 10px}p{margin:6px 0;color:var(--muted)}a{color:var(--accent)}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;min-height:44px}button{cursor:pointer;text-align:left}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:center}header button{border:0;background:none;color:var(--accent);font-weight:600;padding-right:0}
+.pill,.noun{border:0;background:hsl(var(--h) var(--s) var(--l));font-weight:600}
+#stops{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 16px;color:var(--muted)}#stops .pill{font-size:18px;padding:8px 14px;border-bottom:3px solid hsl(var(--h) 55% 45%)}#stops{font-size:20px;color:var(--ink)}#tip,.tiny{font-size:14px;margin:0 0 4px}#add{width:100%;border-style:dashed;color:var(--accent);font-weight:600;text-align:center}
+#styles{display:grid;grid-template-columns:1fr 1fr;gap:8px}#styles button{padding:9px 11px;border-width:2px}#styles [aria-pressed=true]{border-color:var(--accent)}#styles strong{display:block}#styles small{color:var(--muted);font-size:12.5px;line-height:1.35;display:block}
+.strip{display:flex;gap:2px;margin:5px 0}.strip i{flex:1;height:12px;border-radius:3px;background:hsl(var(--h) 55% 50%)}
+#tale{font-size:19px;line-height:1.95;margin:0}.noun{display:inline;min-height:0;line-height:1.3;padding:1px 6px;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}.noun.end{box-shadow:inset 0 -3px hsl(var(--h) 55% 45%)}
+.scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:3px 16px}.scroll::-webkit-scrollbar{display:none}.scroll button{flex:none;max-width:78vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.verb{margin-top:14px}.verb>span{display:block;font-size:15px;color:var(--muted);margin-bottom:2px}.verb>span b{color:var(--ink)}.tab[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+dialog{width:100%;max-width:640px;height:100dvh;max-height:none;margin:0 auto;border:0;padding:0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}.sheet{height:100%;display:flex;flex-direction:column}.top{padding:12px 16px 8px;border-bottom:1px solid var(--line)}.bar{display:flex;gap:8px}.bar input{flex:1;min-width:0;font-size:17px;border-width:2px}.bar button{border:0;background:none;color:var(--accent);font-weight:600}
+.top .scroll{margin-top:8px}.chip{border-radius:99px;min-height:40px;padding:6px 14px;background:hsl(var(--h) var(--s) var(--l));border:2px solid transparent;font-weight:600}.chip span{font-weight:400;margin-left:6px;opacity:.8}.chip[aria-pressed=true]{border-color:hsl(var(--h) 55% 50%)}.chip:disabled{opacity:.35}.chip.sub{background:none;border-color:var(--line);font-weight:400}.chip.sub[aria-pressed=true]{border-color:hsl(var(--h) 55% 50%);font-weight:600}
+#list{flex:1;overflow-y:auto;padding:0 16px 40px}.it{display:grid;grid-template-columns:10px 1fr;gap:0 12px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:9px 0;align-items:center}.it i{width:10px;height:10px;border-radius:50%;background:hsl(var(--h) 55% 50%)}.it strong,.it span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.it span{grid-column:2;color:var(--muted);font-size:14px}
+.info{padding:16px;overflow-y:auto}.info h2{font-size:22px;margin:0}.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.go{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}.w{color:#c2622a}
 </style></head><body><main>
-<h1>Knowledge Graph</h1><p>Everything in science connects. Start anywhere and build a sentence, one link at a time.</p><div class="row" id="first" style="margin-top:10px"></div>
-<section class="box" id="thread" aria-live="polite"></section>
-<section id="item" class="box" hidden></section>
-<section id="find" style="margin-top:24px;scroll-margin-top:8px"><h2 id="findH"></h2><label for="s" hidden>Search</label><input id="s" type="search" autocomplete="off" aria-label="Search everything" placeholder="Search a name, place or idea">
-<div id="crumbs" class="row" style="margin-top:10px"></div><div id="say"></div><div id="best"></div><div id="cats" class="cats" style="margin-top:12px"></div><div id="asks"></div><h3 id="count" aria-live="polite"></h3><div id="hits"></div></section>
-<details id="tries"><summary>Questions to try</summary><div class="row" id="ex"></div></details>
-<details id="how"><summary>How this works</summary><ol><li><b>Pick a starting point.</b> Search, or tap a category. The number on each button is how many things are in it. Tap + to begin.</li><li><b>Add a link like a sentence.</b> Choose a broad kind of connection, then the verb, then who or what. Each new link starts broad again.</li><li><b>Or jump.</b> Add anything else with + and choose how to get there: widest, strangest, liveliest or shortest. The strips show how many colors each one crosses.</li><li><b>Tap any highlighted name</b> to read about it. Its color matches its category, and the underlined ones are your own picks.</li></ol></details>
-<p id="about" style="margin-top:24px;font-size:14px"></p>
-</main><script type="application/json" id="data">/*DATA*/</script><script type="module">
+<header><h1>Knowledge Graph</h1><button id="shuffle">Show me another</button></header>
+<div id="stops" aria-label="What you are connecting. Tap one to change it."></div><p id="tip">Tap either colored name to change it.</p><h2 id="taleH">Here’s how</h2><div id="tale" aria-live="polite"></div><p class="tiny" id="taleT">Tap any name to see what it is.</p><h2 id="styleH">Try a different route</h2><div id="styles"></div>
+<section id="on"></section><button id="add" style="margin-top:20px"></button><p id="about" style="margin-top:32px;font-size:13px"></p></main>
+<dialog id="pick" aria-label="Choose something"><div class="sheet"><div class="top"><strong id="pickH" tabindex="-1" autofocus style="display:block;margin-bottom:6px;outline:none"></strong><div class="bar"><input id="s" type="search" autocomplete="off" aria-label="Search" placeholder="Search anything in science"><button id="no">Close</button></div><div id="cats" class="scroll"></div><div id="kinds" class="scroll"></div></div><div id="list"></div></div></dialog>
+<dialog id="card" aria-label="About this"><div class="sheet"><div class="info" id="info"></div></div></dialog>
+<script type="application/json" id="data">/*DATA*/</script><script type="module">
 /*CODE*/
-const g = load(WORLD, JSON.parse(document.getElementById("data").textContent)), $ = id => document.getElementById(id), K = WORLD.kinds, P = WORLD.props, SKIP = ["country", "field", "prize", "org", "crater", "grave"], num = n => n.toLocaleString();
-let q = { kind: null, all: [] }, k = 0, group = null, text = "", ask = null, shown = 20, wide = false, found = [], among = null;
-const thread = [];
+const g = load(WORLD, JSON.parse(document.getElementById("data").textContent)), $ = id => document.getElementById(id), K = WORLD.kinds, num = n => n.toLocaleString();
 const el = (tag, t, cls) => { const e = document.createElement(tag); if (t != null) e.textContent = t; if (cls) e.className = cls; return e; };
-const btn = (t, go, cls, n) => { const b = el("button", t, cls); b.type = "button"; b.onclick = go; if (n != null) b.append(el("span", n, "n")); return b; };
-const cap = s => s[0].toUpperCase() + s.slice(1), dated = it => cap(it.name) + (it.year != null && K[it.kind][2] ? ` (${K[it.kind][2]} ${sayYear(it.year)})` : ""), to = id => $(id).scrollIntoView({ block: "start" });
-const kindAt = (chain, n = chain.length) => { let c = q.kind; for (const x of chain.slice(0, n)) { const s = parse(x); if (s.move) c = s.kind || ({ works_in: "field", won: "prize", born_in: "country", is_in: "country", studied_at: "org", worked_at: "org" }[s.p] || "person"); } return c; };
-// ---- the thread: a paragraph that grows. via is the link you chose yourself; without one, the liveliest chain fills the gap.
-const via = []; let broad = null, verb = null, more = 12;
-const fresh = () => { broad = verb = null; more = 12; };
-function put(i, f) { if (thread[thread.length - 1] !== i) { via[thread.length] = f || null; thread.push(i); } fresh(); $("item").hidden = true; if (!f) home(); drawThread(); draw(); to(f ? "joint" : "thread"); }
-const hue = kind => WORLD.start.findIndex(x => x[1].includes(kind));
-const ways = new Map(), chosen = new Map();
-const all = n => { const key = thread[n - 1] + ">" + thread[n]; if (!ways.has(key)) ways.set(key, routes(g, thread[n - 1], thread[n])); return ways.get(key); };
-function way(n) { if (via[n]) return [via[n]]; return all(n)?.[chosen.get(thread[n - 1] + ">" + thread[n]) || "widest"] || null; }
-/** The four routes as strips of category colors, to compare at a glance. The same route is only listed once. */
-function picker(n) {
-  const R = all(n), key = thread[n - 1] + ">" + thread[n], now = way(n), box = el("div", null, "ways"), same = new Map();
-  for (const [m, [name, why]] of Object.entries(WORLD.routes)) { const id = R[m].map(f => f.p + f.to).join(); if (same.has(id)) { same.get(id).names.push(name.toLowerCase()); continue; } same.set(id, { m, why, names: [name], path: R[m] }); }
-  if (same.size > 1) for (const { m, why, names, path } of same.values()) { const t = touch(g, thread[n - 1], path), b = btn("", () => { chosen.set(key, m); drawThread(); }), strip = el("span", null, "strip"), top = el("span", null, "name");
-    t.cats.forEach(c => strip.append(el("i", null, "h" + c))); top.append(el("strong", names.join(" and ")), " " + why); b.append(top, strip, el("small", `${t.wide} of 6 colors, ${t.links} ${t.links === 1 ? "kind" : "kinds"} of link, ${path.length} ${path.length === 1 ? "step" : "steps"}${isFinite(t.from) && t.from !== t.to ? `, ${sayYear(t.from)} to ${sayYear(t.to)}` : ""}`)); b.setAttribute("aria-pressed", String(path === now)); box.append(b); }
-  return box;
-}
-function drawThread() {
-  const box = $("thread"); box.replaceChildren(el("h2", "Your thread")); box.hidden = !thread.length; $("first").hidden = !!thread.length; if (!thread.length) return;
-  const word = (i, end, first) => btn(first ? cap(noun(g, i, false)) : noun(g, i, false), () => walk(i), `h${hue(g.items[i].kind)} noun` + (end ? " end" : "")), last = thread[thread.length - 1];
-  let para = null; const flush = () => { if (para) { box.append(para); para = null; } };
-  if (thread.length === 1) { const p = el("div", null, "tale"); p.append(word(last, true)); box.append(p); if (g.items[last].about) box.append(el("p", cap(g.items[last].about))); }
-  for (let n = 1; n < thread.length; n++) { const p = way(n), a = thread[n - 1], b = thread[n];
-    if (via[n] && para && via[n - 1]) { para.path.push(p[0]); para.replaceChildren(...tell(g, thread[para.from], para.path).map((x, z, xs) => x.i === undefined ? x : word(x.i, true, !z || xs[z - 1] === ". "))); continue; }
-    flush(); para = el("div", null, "tale"); para.from = n - 1; para.path = p || [];
-    if (!p) para.append(`Nothing recorded links ${g.items[a].name} and ${g.items[b].name}.`); else para.append(...tell(g, a, p).map((x, z, xs) => x.i === undefined ? x : word(x.i, x.i === a || x.i === b, !z || xs[z - 1] === ". ")));
-    if (p && !via[n]) { flush(); box.append(picker(n)); } }
-  flush(); box.append(joint(last));
-  const row = el("div", null, "row"); row.style.marginTop = "14px"; row.append(btn("Jump to anything", () => { to("find"); $("s").focus({ preventScroll: true }); }), btn("Surprise me", surprise)); if (thread.length > 1) row.append(btn("Undo", () => { thread.pop(); via.length = thread.length; fresh(); drawThread(); draw(); }));
-  row.append(btn("Start over", () => { thread.length = via.length = 0; chosen.clear(); fresh(); drawThread(); draw(); })); box.append(row);
-}
-/** The next link, chosen like a sentence: a broad kind, then the verb, then who or what. Every joint starts broad again. */
-function joint(i) {
-  const box = el("div", null, "joint"); box.id = "joint"; const J = joints(g, i, thread), B = J.find(x => x[0] === broad), V = B && (B[2].find(x => x[0] === verb) || (B[2].length === 1 ? B[2][0] : null));
-  const line = el("div", null, "next"); line.append(el("b", cap(noun(g, i, false))), " " + (V ? V[0] : "…") + (V ? " …" : "")); box.append(line);
-  if (!J.length) { box.append(el("p", "Nothing new to follow from here. Jump to anything instead.")); return box; }
-  const row = el("div", null, V ? "row" : "steps"), again = f => { f(); drawThread(); to("joint"); };
-  if (!B) J.forEach(([t, n]) => row.append(btn(t, () => again(() => { broad = t; verb = null; }), "", num(n))));
-  else if (!V) B[2].forEach(([v, fs]) => row.append(btn(cap(v), () => again(() => { verb = v; more = 12; }), "", num(fs.length))));
-  else { V[1].slice(0, more).forEach(f => row.append(btn(cap(g.items[f.to].name) + (f.year ? `, ${sayYear(f.year)}` : ""), () => put(f.to, f)))); if (V[1].length > more) row.append(btn(`${num(V[1].length - more)} more`, () => again(() => { more += 40; }), "quiet")); }
-  if (B) box.append(btn(V && B[2].length > 1 ? "‹ " + B[0] : "‹ Start broad again", () => again(() => { if (V && B[2].length > 1) verb = null; else broad = verb = null; }), "quiet")); box.append(row); return box;
-}
-const weight = i => g.items[i].out.length + g.items[i].in.length;
-const FAME = g.items.filter(it => !SKIP.includes(it.kind) && it.out.length + it.in.length > ({ person: 9, org: 60, world: 3 }[it.kind] || 1) && it.kind !== "asteroid").map(it => it.i);
-function surprise() { const pick = () => FAME[Math.floor(Math.random() * FAME.length)]; if (!thread.length) thread.push(pick()); const last = thread[thread.length - 1];
-  for (let n = 0; n < 12; n++) { const i = pick(), p = !thread.includes(i) && connect(g, last, i); if (p && p.length > 1 && p.length < 7) { via[thread.length] = null; thread.push(i); break; } } fresh(); $("item").hidden = true; drawThread(); draw(); to("thread"); }
-// ---- finding: search, categories, then questions that narrow
-function home() { q = { kind: null, all: [] }; k = 0; group = null; ask = null; shown = 20; wide = false; text = $("s").value = ""; look(); draw(); }
-function look() { found = search(g, text); among = text.trim() ? new Set(found.map(it => it.i)) : null; }
-const count = kinds => kinds.reduce((n, x) => n + (among ? found.filter(it => it.kind === x).length : (g.byKind[x] || []).length), 0);
-const enter = kind => { q = { kind, all: [] }; k = 0; ask = null; shown = 20; wide = false; draw(); };
-function row(i, paths) { const it = g.items[i], r = el("div", null, "hit"), b = btn("", () => walk(i)), p = btn("+", () => put(i), "plus"); p.setAttribute("aria-label", `Add ${it.name} to your thread`); b.append(el("strong", dated(it))); if (it.about) b.append(el("em", cap(it.about)));
-  (paths || []).forEach((x, n) => x.length && b.append(el("span", because(g, i, q.all[n], x)))); if (it.note) b.append(el("span", it.note, "w")); r.append(b, p); return r; }
-function sentence() { const s = $("say"); s.replaceChildren(); if (!q.all.some(c => c?.length)) return; s.append(el("b", cap(K[q.kind][1])));
-  q.all.forEach((c, i) => { if (i) s.append(", and"); c.forEach((x, n) => { const p = parse(x), at = kindAt(c, n); if (p.pin !== undefined) return; if (!p.move) { s.append(" ", el("b", (K[at][2] ? K[at][2] + " " : "") + say(g, x)[1])); return; }
-    const [v, o, z] = say(g, x, !c.slice(0, n).some(y => parse(y).move), at), pin = c[n + 1] && parse(c[n + 1]).pin !== undefined ? say(g, c[n + 1])[1] : null; s.append((at === "person" ? " who " : " that ") + v + " ", el("b", pin || o)); if (z) s.append(" " + z); }); }); }
-function crumbs() { const c = $("crumbs"); c.replaceChildren(); if (!group && !q.kind) return; c.append(btn("‹ All categories", () => { group = null; q = { kind: null, all: [] }; k = 0; draw(); }, "quiet"));
-  if (q.kind) { const G = WORLD.start.find(s => s[1].includes(q.kind)); if (G[1].length > 1) c.append(btn("‹ " + G[0], () => { group = G[0]; q = { kind: null, all: [] }; k = 0; draw(); }, "quiet")); }
-  if (q.all.length) { c.append(btn("Undo last", () => { const x = q.all[k]; if (x) { x.pop(); if (!x.length) { q.all.splice(k, 1); k = Math.max(0, q.all.length - 1); } } else k = q.all.length - 1; ask = null; draw(); }, "quiet")); if (q.all[k]?.length) c.append(btn("Add a separate condition", () => { k = q.all.length; ask = null; draw(); }, "quiet")); } }
-function asks() {
-  const box = $("asks"); box.replaceChildren(); if (!q.kind) return; const chain = q.all[k] || [], at = kindAt(chain), o = next(g, { kind: q.kind, all: q.all.filter(c => c?.length) }, k, among), G = {}, many = !chain.some(x => parse(x).move), n = x => num(x.n) + (o.more ? "+" : "");
-  const add = step => { (q.all[k] ||= []).push(step); ask = null; shown = 20; wide = false; draw(); };
-  if (chain.filter(x => parse(x).move).length < 5) for (const m of o.moves) { const s = parse(m.step), t = P[s.p].group[s.back ? 1 : 0], w = say(g, m.step, many, at); (G[t] ||= []).push([cap(w.join(" ").trim()), m]); }
-  const list = WORLD.order.filter(t => G[t]).map(t => [t, G[t]]); if (o.spans.length) list.push([at === "person" ? "When were they born?" : `When was it ${K[at][2] || "from"}?`, o.spans.map(x => [cap(say(g, x.step)[1]), x])]);
-  if (o.pins.length > 1) { const w = [at === "person" ? "Someone in particular?" : `Which ${K[at][0]}?`, o.pins.slice(0, 24).map(x => [cap(say(g, x.step)[1]), x])]; WORLD.pinFirst.includes(at) ? list.unshift(w) : list.push(w); }
-  if (list.length) box.append(el("h3", chain.length ? `Now say more about ${at === "person" ? "that person" : "that " + K[at][0]}, or pick from the list` : k ? "What else must be true?" : `Narrow these ${K[q.kind][1]} down, or pick from the list`));
-  list.slice(0, wide ? 99 : 5).forEach(([t, xs]) => { const b = btn(t, () => { ask = ask === t ? null : t; asks(); }, "ask"); b.append(el("span", ask === t ? "−" : "+")); b.setAttribute("aria-expanded", String(ask === t)); box.append(b); if (ask === t) { const r = el("div", null, "row"); r.append(...xs.map(([w, x]) => btn(w, () => add(x.step), "", n(x)))); box.append(r); } });
-  if (list.length > 5 && !wide) box.append(btn(`${list.length - 5} more questions`, () => { wide = true; asks(); }, "quiet"));
-}
+const btn = (t, go, cls) => { const b = el("button", t, cls); b.type = "button"; b.onclick = go; return b; }, press = (b, on) => (b.setAttribute("aria-pressed", String(on)), b);
+const cap = s => s[0].toUpperCase() + s.slice(1), hue = i => WORLD.start.findIndex(x => x[1].includes(g.items[i].kind)), weight = i => g.items[i].out.length + g.items[i].in.length;
+const dated = it => cap(it.name) + (it.year != null && K[it.kind][2] ? ` (${K[it.kind][2]} ${sayYear(it.year)})` : "");
+// stops: what is being connected. via[n]: the single link you followed to stop n, or null when a route fills the gap.
+let stops = [], via = [], style = "widest", tab = null, touched = false, told = new Set(); const known = new Map();
+const legs = n => { const key = stops[n - 1] + ">" + stops[n]; if (!known.has(key)) known.set(key, routes(g, stops[n - 1], stops[n])); return known.get(key); };
+const leg = (n, m) => via[n] ? [via[n]] : legs(n)?.[m] || null;
 function draw() {
-  $("findH").textContent = thread.length === 1 ? `What do you want to connect ${g.items[thread[0]].name} to?` : thread.length ? "Add to your thread" : "Find anything"; crumbs(); sentence(); asks();
-  const cats = $("cats"), hits = $("hits"), best = $("best"); cats.replaceChildren(); hits.replaceChildren(); best.replaceChildren(); $("count").textContent = "";
-  if (!q.kind) { const G = WORLD.start.find(s => s[0] === group), opts = G ? G[1].map(x => [cap(K[x][1]), [x], () => enter(x)]) : WORLD.start.map(([t, ks]) => [t, ks, () => { if (ks.length === 1) enter(ks[0]); else { group = t; draw(); } }]);
-    opts.forEach(([t, ks, go]) => { const n = count(ks), b = btn(t, go, `h${hue(ks[0])}`, num(n)); b.disabled = !n; cats.append(b); });
-    if (among) { if (!found.length) best.append(el("p", "Nothing here matches that. Try fewer letters or another spelling.")); else { const f = G ? found.filter(it => G[1].includes(it.kind)) : found; if (f.length) best.append(el("h3", `Best matches of ${num(f.length)}`)); f.slice(0, 4).forEach(it => best.append(row(it.i))); if (f.length > 4 || G) best.append(el("h3", "Or narrow by category")); } } return; }
-  const all = q.all.filter(c => c?.length); let res = run(g, { kind: q.kind, all }, among); if (among) { const by = new Map(res.map(h => [h.i, h])); res = found.filter(it => by.has(it.i)).map(it => by.get(it.i)); }
-  if (!among && (q.kind === "person" || q.kind === "org")) res.sort((a, b) => weight(b.i) - weight(a.i));   // most connected here, not most famous
-  $("count").textContent = `${num(res.length)} ${K[q.kind][res.length === 1 ? 0 : 1]}`; res.slice(0, shown).forEach(h => hits.append(row(h.i, h.paths))); if (res.length > shown) hits.append(btn("Show more", () => { shown += 40; draw(); }, "quiet"));
+  const S = $("stops"); S.replaceChildren(); S.append(el("span", stops.length > 1 ? "How is" : "Start with")); let seen = 0; stops.forEach((i, n) => { if (n && via[n + 1]) return; if (seen++) S.append(el("span", seen === 2 ? "connected to" : "and then to")); const b = btn(noun(g, i, false), () => pick(n), `pill h${hue(i)}`); b.setAttribute("aria-label", `${g.items[i].name}. Tap to change`); S.append(b); });
+  if (stops.length > 1) S.append(el("span", "?")); $("tip").hidden = touched; $("add").textContent = stops.length > 1 ? "+ Add another" : "+ Choose what to connect it to";
+  const Y = $("styles"); Y.replaceChildren(); if (stops.length > 1 && stops.some((_, n) => n && !via[n])) for (const [m, [name, why]] of Object.entries(WORLD.routes)) {
+    const cats = [hue(stops[0])]; let links = 0; for (let n = 1; n < stops.length; n++) for (const f of leg(n, m) || []) { cats.push(hue(f.to)); links++; }
+    const b = press(btn("", () => { style = m; draw(); }), m === style), strip = el("span", null, "strip"); cats.forEach(c => strip.append(el("i", null, "h" + c))); b.append(el("strong", name), strip, el("small", `${cap(why)}. ${new Set(cats).size} colors, ${links} steps`)); Y.append(b); }
+  const T = $("tale"); T.replaceChildren(); const word = (i, first) => btn(first ? cap(noun(g, i, false)) : noun(g, i, false), () => card(i), `noun h${hue(i)}` + (stops.includes(i) ? " end" : ""));
+  let from = 0, path = []; const flush = () => { if (path.length) { const d = el("div"); d.append(...tell(g, stops[from], path).map((x, z, xs) => x.i === undefined ? x : word(x.i, !z || xs[z - 1] === ". "))); T.append(d); } path = []; };
+  for (let n = 1; n < stops.length; n++) { const p = leg(n, style); if (!p) { flush(); T.append(el("p", `Nothing recorded links ${g.items[stops[n - 1]].name} and ${g.items[stops[n]].name}.`)); from = n; continue; } if (!path.length) from = n - 1; path.push(...p); }
+  flush(); const some = stops.length > 1; $("taleH").hidden = $("taleT").hidden = !some; $("styleH").hidden = !Y.children.length; told = new Set(stops); for (let n = 1; n < stops.length; n++) (leg(n, style) || []).forEach(f => told.add(f.to)); onward($("on"), stops[stops.length - 1], (f) => { via[stops.length] = f; stops.push(f.to); tab = null; draw(); });
 }
-function walk(i) {
-  const it = g.items[i], box = $("item"); box.hidden = false; box.replaceChildren(el("h2", dated(it))); if (it.about) box.append(el("p", cap(it.about))); if (it.note) box.append(el("p", it.note, "w"));
-  const top = el("div", null, "row"); top.append(btn(thread.length ? "Add to your thread" : "Start a thread here", () => put(i), "go"), btn("Close", () => { box.hidden = true; })); box.append(top);
-  for (const [t, , vs] of joints(g, i)) { box.append(el("h2", t, "sub")); for (const [v, fs] of vs) { box.append(el("h3", `${cap(v)} · ${num(fs.length)}`)); const r = el("div", null, "row"), show = n => r.replaceChildren(...fs.slice(0, n).map(f => btn(cap(g.items[f.to].name) + (f.year ? `, ${sayYear(f.year)}` : "") + (f.withdrawn ? " (withdrawn)" : ""), () => walk(f.to), f.withdrawn ? "w" : "")), ...(fs.length > n ? [btn(`${num(fs.length - n)} more`, () => show(n + 40), "quiet")] : [])); show(6); box.append(r); } }
-  if (it.q) { const a = el("a", "See it on Wikidata"), p = el("p"); a.href = "https://www.wikidata.org/wiki/Q" + it.q; a.rel = "noopener"; a.target = "_blank"; p.append(a); box.append(p); } to("item");
+/** What can follow i: a tab per broad kind of connection, then each verb with its answers beside it. */
+function onward(box, i, go) {
+  const J = joints(g, i, box.id === "on" ? [...told] : []), at = box.id === "on" ? tab : box.dataset.tab, T = J.find(x => x[0] === at) || J[0]; box.replaceChildren(el("h2", box.id === "on" ? `Or keep going from ${noun(g, i, false)}` : "Connections")); if (!T) { box.append(el("p", "Nothing more is recorded from here. Add something else below.")); return; }
+  if (J.length > 1) { const r = el("div", null, "scroll"); J.forEach(x => r.append(press(btn(`${x[0]} ${num(x[1])}`, () => { if (box.id === "on") tab = x[0]; else box.dataset.tab = x[0]; const left = r.scrollLeft; onward(box, i, go); const again = box.querySelector(".scroll"); if (again) again.scrollLeft = left; }, "tab"), x === T))); box.append(r); }
+  for (const [v, fs] of T[2]) { const d = el("div", null, "verb"), t = el("span"), r = el("div", null, "scroll"); t.append(el("b", cap(noun(g, i, false))), " " + v); let n = 0; const add = () => { fs.slice(n, n += 15).forEach(f => r.append(btn(cap(g.items[f.to].name) + (f.year ? `, ${sayYear(f.year)}` : ""), () => go(f), `pill h${hue(f.to)}`))); if (fs.length > n) { const m = btn(`${num(fs.length - n)} more`, () => { m.remove(); add(); }); r.append(m); } }; add(); d.append(t, r); box.append(d); }
 }
-let wait; $("s").oninput = () => { clearTimeout(wait); wait = setTimeout(() => { text = $("s").value; shown = 20; look(); draw(); }, 120); };
-WORLD.examples.forEach(([t, kind, all]) => $("ex").append(btn(t, () => { home(); q = { kind, all: structuredClone(all) }; k = all.length - 1; draw(); to("find"); })));
-$("about").textContent = `${num(g.items.length)} items and ${num(g.links)} links, pulled from Wikidata (free to use, CC0) on ${g.pulled}. It is a capped slice, so no link means "none recorded here", not "none". Chains prefer the lively links and use universities and birthplaces last. The two withdrawn findings were added by hand.`;
-$("first").append(btn("Surprise me with a connection", surprise, "go")); drawThread(); look(); draw();
+// ---- the picker: search, color chips with live counts, then the list. One tap chooses.
+let slot = 0, group = null, kind = null, shown = 40;
+const good = g.items.filter(it => !["org", "field", "country", "asteroid", "crater"].includes(it.kind));
+// Best known first (people and universities by how connected they are here), taking turns between kinds so no list is all comets.
+const place = []; for (const x in g.byKind) { const l = [...g.byKind[x]]; if (x === "person" || x === "org") l.sort((a, b) => weight(b) - weight(a)); l.forEach((i, n) => { place[i] = n; }); }
+const first = it => +(it.kind !== "person"); good.sort((a, b) => place[a.i] - place[b.i] || first(a) - first(b)); const byWeight = [...g.items].sort((a, b) => place[a.i] - place[b.i]);
+function pick(n) { slot = n; group = kind = null; shown = 40; $("s").value = ""; $("card").close(); $("pickH").textContent = n < stops.length ? `Swap ${g.items[stops[n]].name} for…` : "Connect it to…"; $("pick").showModal(); fill(); $("list").scrollTop = 0; }
+function fill() {
+  const text = $("s").value.trim(), pool = text ? search(g, text) : byWeight, C = $("cats"), N = $("kinds"), L = $("list"), count = ks => pool.reduce((n, it) => n + ks.includes(it.kind), 0), top = () => { shown = 40; fill(); L.scrollTop = 0; };
+  const left = C.scrollLeft; C.replaceChildren(); WORLD.start.forEach(([t, ks], h) => { const n = count(ks), b = press(btn(t, () => { group = group === t ? null : t; kind = null; top(); }, `chip h${h}`), group === t); b.append(el("span", num(n))); b.disabled = !n; C.append(b); }); C.scrollLeft = left;
+  const G = WORLD.start.find(x => x[0] === group), h = WORLD.start.indexOf(G); N.replaceChildren(); N.hidden = !G || G[1].length < 2; if (G) G[1].forEach(x => { const n = count([x]), b = press(btn(cap(K[x][1]), () => { kind = kind === x ? null : x; top(); }, `chip sub h${h}`), kind === x); b.append(el("span", num(n))); b.disabled = !n; N.append(b); });
+  const hits = !text && !G ? good : pool.filter(it => kind ? it.kind === kind : !G || G[1].includes(it.kind)); L.replaceChildren(); if (slot < stops.length && stops.length > 2 && !text && !G) L.append(btn(`Remove ${g.items[stops[slot]].name}`, () => { stops.splice(slot, 1); via.splice(slot, 1); via[slot] = null; $("pick").close(); draw(); }, "it w"));
+  hits.slice(0, shown).forEach(it => { const b = btn("", () => choose(it.i), `it h${hue(it.i)}`); b.append(el("i"), el("strong", dated(it)), el("span", it.about ? cap(it.about) : cap(K[it.kind][0]))); L.append(b); });
+  if (!hits.length) L.append(el("p", "Nothing here matches that. Try fewer letters or another spelling.")); if (hits.length > shown) L.append(btn(`Show more of ${num(hits.length)}`, () => { shown += 80; const y = L.scrollTop; fill(); L.scrollTop = y; }, "it"));
+}
+function choose(i) { touched = true; $("pick").close(); $("card").close(); if (stops[slot - 1] === i || stops[slot + 1] === i) return; stops[slot] = i; via[slot] = null; via[slot + 1] = null; via.length = stops.length; tab = null; draw(); scrollTo(0, 0); }
+function card(i) {
+  const it = g.items[i], box = $("info"); box.replaceChildren(el("h2", dated(it))); if (it.about) box.append(el("p", cap(it.about))); if (it.note) box.append(el("p", it.note, "w")); const r = el("div", null, "row");
+  if (!stops.includes(i)) r.append(btn("Connect to this", () => { slot = stops.length; choose(i); }, "go")); r.append(btn("Start from here", () => { $("card").close(); stops = [i]; via = []; pick(1); }), btn("Close", () => $("card").close())); box.append(r);
+  const c = el("section"); box.append(c); onward(c, i, f => card(f.to)); if (it.q) { const p = el("p"), a = el("a", "See it on Wikidata"); a.href = "https://www.wikidata.org/wiki/Q" + it.q; a.rel = "noopener"; a.target = "_blank"; p.append(a); box.append(p); } if (!$("card").open) $("card").showModal(); box.scrollTop = 0;
+}
+$("add").onclick = () => pick(stops.length); $("no").onclick = () => $("pick").close(); let wait; $("s").oninput = () => { clearTimeout(wait); wait = setTimeout(() => { shown = 40; fill(); $("list").scrollTop = 0; }, 110); };
+const open = WORLD.openers.map(p => p.map(n => byWeight.find(it => it.name === n)?.i)).sort(() => Math.random() - 0.5); let turn = 0;
+function shuffle() { stops = [...open[turn++ % open.length]]; via = []; tab = null; draw(); scrollTo(0, 0); } $("shuffle").onclick = shuffle;
+$("about").textContent = `Colors show what kind of thing each name is: ${WORLD.start.map(x => x[0].toLowerCase()).join(", ")}. ${num(g.items.length)} items and ${num(g.links)} links from Wikidata (CC0), ${g.pulled}. It is a capped slice, so no link means "none recorded here". Two withdrawn findings were added by hand.`;
+shuffle();
 </script></body></html>

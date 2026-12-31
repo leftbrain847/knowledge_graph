@@ -2,7 +2,9 @@
 
 Build a question by tapping ("elements that were found by a person who studied under a person who found an element") and see the answer with the links that prove it. The engine (`src/engine.mjs`) knows nothing about science, so another world can use it.
 
-A connection is a sentence. Search or drill down to a starting point, then add links one at a time: a broad kind of connection, then the verb, then who or what. Every joint starts broad again (`broad` in `src/science.mjs`). Jumping to something far away fills the gap with the liveliest chain, not the shortest: `dull` sets what each link costs, and universities cost the most. You can pick another route: widest (most categories, scored by `wide`), strangest (rarest kinds of link) or shortest, each drawn as a strip of category colors.
+The page asks one question, "How is X connected to Y?", and answers it as a short story. Tap a name to swap it in one picker (search, color chips with live counts, then the list), pick one of four routes, or keep going from the end: each verb has its answers beside it.
+
+- **Routes:** widest crosses the most categories (`wide`), strangest uses the rarest kinds of link, liveliest avoids dull links such as universities (`dull`), shortest has the fewest steps.
 
 - `src/world.json`: the facts, a capped slice of Wikidata (CC0). `python3 tools/pull.py` pulls it again; every limit is at the top of that file.
 - `src/science.mjs`: how this world reads: kinds, the short property list with its headings, examples, and two withdrawn findings added by hand.
