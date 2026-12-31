@@ -71,3 +71,9 @@ export function next(g, q, k) {
   }
   return found;
 }
+/** A step in plain words: [what the link says, what it reaches]. */
+export function say(g, step) {
+  const { types: T, props: P } = g.world, s = parse(step), d = P[s.p], reach = s.type ? [s.type] : s.back ? d[2] : d[3];
+  const one = w => (/^[aeiou]/.test(w) && w !== "unit" ? "an " : "a ") + w;
+  return [(s.withdrawn ? "had a withdrawn claim: " : "") + d[s.back ? 1 : 0], s.pin ? g.byId[s.pin].name : reach.length === 1 ? one(T[reach[0]][0]) : "something"];
+}

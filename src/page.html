@@ -30,16 +30,14 @@ const g = load(WORLD), $ = id => document.getElementById(id), T = WORLD.types, P
 let q = { type: null, all: [] }, k = 0;
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const btn = (text, go, n, cls) => { const b = el("button", text, cls); b.type = "button"; if (n != null) b.append(el("span", n, "n")); b.onclick = go; return b; };
-const an = w => (/^[aeiou]/.test(w) && w !== "unit" ? "an " : "a ") + w;
-const words = step => { const s = parse(step), d = P[s.p], ts = s.back ? [s.type] : d[3];
-  return [(s.withdrawn ? "had a withdrawn claim: " : "") + d[s.back ? 1 : 0], s.pin ? g.byId[s.pin].name : s.type || ts.length === 1 ? an(T[s.type || ts[0]][0]) : "something"]; };
+const words = step => say(g, step);
 const after = step => { const s = parse(step); return s.type || (P[s.p][s.back ? 2 : 3].length === 1 ? P[s.p][s.back ? 2 : 3][0] : ""); };
 const label = step => words(step).join(" ");
 function sentence() {
   const s = $("say"); s.replaceChildren();
   if (!q.type) { s.textContent = "Find…"; return; }
   s.append("Find ", el("b", T[q.type][1]));
-  q.all.forEach((c, i) => { if (i) s.append(" and also"); let at = q.type; c.forEach(x => { const [v, o] = words(x); s.append((at === "person" ? " who " : " that ") + v + " ", el("b", o)); at = after(x); }); });
+  q.all.forEach((c, i) => { if (i) s.append(" and also"); let at = q.type; c.forEach(x => { let [v, o] = words(x); if (at === q.type && x === c[0]) v = v.replace(/^was /, "were ").replace(/^is /, "are "); s.append((at === "person" ? " who " : " that ") + v + " ", el("b", o)); at = after(x); }); });
 }
 function sparql() {
   let n = 0; const lines = [`?x is a ${q.type} .`];

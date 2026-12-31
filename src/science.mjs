@@ -44,6 +44,7 @@ Alfred Nobel|1833|
 Dmitri Mendeleev|1834|
 Nicolaus Copernicus|1473|
 Humphry Davy|1778|
+Andrés Manuel del Río|1764|
 Michael Faraday|1791|student_of: Humphry Davy
 Jöns Jacob Berzelius|1779|
 Carl Gustaf Mosander|1797|student_of: Jöns Jacob Berzelius
@@ -111,7 +112,7 @@ Meitnerium|1982|named_after: Lise Meitner
 Darmstadtium|1994|found_by: Sigurd Hofmann, Victor Ninov
 Roentgenium|1994|found_by: Sigurd Hofmann, Victor Ninov; named_after: Wilhelm Röntgen
 Copernicium|1996|found_by: Sigurd Hofmann, Victor Ninov; named_after: Nicolaus Copernicus
-Oganesson|2002|found_by: Yuri Oganessian, Victor Ninov?; named_after: Yuri Oganessian
+Oganesson|2002|found_by: Yuri Oganessian; named_after: Yuri Oganessian
 Sodium|1807|found_by: Humphry Davy
 Potassium|1807|found_by: Humphry Davy
 Calcium|1808|found_by: Humphry Davy
@@ -121,7 +122,7 @@ Cerium|1803|found_by: Jöns Jacob Berzelius
 Lanthanum|1839|found_by: Carl Gustaf Mosander
 Erbium|1843|found_by: Carl Gustaf Mosander
 Terbium|1843|found_by: Carl Gustaf Mosander
-Vanadium|1830|found_by: Nils Gabriel Sefström
+Vanadium|1801|found_by: Andrés Manuel del Río, Nils Gabriel Sefström
 Holmium|1879|found_by: Per Teodor Cleve
 Thulium|1879|found_by: Per Teodor Cleve
 Caesium|1860|found_by: Robert Bunsen, Gustav Kirchhoff
@@ -140,6 +141,7 @@ Electromagnetic induction|1831|found_by: Michael Faraday
 Benzene|1825|found_by: Michael Faraday
 Radio waves|1887|found_by: Heinrich Hertz
 General relativity|1915|found_by: Albert Einstein
+First claim of element 118|1999|found_by: Victor Ninov?
 Molecular transistor results|2001|found_by: Jan Hendrik Schön?`,
 world: `
 Io|1610|found_by: Galileo Galilei
@@ -238,7 +240,7 @@ export const WORLD = {
     ["Children of prize winners who won too", { type: "person", all: [["won"], ["child_of", "won"]] }],
     ["Who has both a unit and an asteroid?", { type: "person", all: [["~named_after:unit"], ["~named_after:asteroid"]] }],
     ["Missions named after someone who found a moon or planet", { type: "mission", all: [["named_after", "~found_by:world"]] }],
-    ["Discoveries that were withdrawn", { type: "person", all: [["~found_by!"]] }]
+    ["People with a withdrawn discovery", { type: "person", all: [["~found_by!"]] }]
   ],
   raw: RAW
 };
