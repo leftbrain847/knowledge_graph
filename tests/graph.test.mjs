@@ -17,6 +17,7 @@ test("the examples answer, and known answers are there", () => {
 test("nothing offered is a dead end, and all of it can be said in words", () => {
   for (const kind of Object.keys(WORLD.kinds)) { let q = { kind, all: [] };
     for (let depth = 0; depth < 3; depth++) { const o = next(g, q, 0), all = [...o.moves, ...o.spans, ...o.pins.slice(0, 3)];
+      if (!o.more) for (const x of o.moves.slice(0, 6)) assert.equal(run(g, { kind, all: [[...(q.all[0] || []), x.step]] }).length, x.n, kind + " count " + x.step);
       for (const x of all) { const chain = [...(q.all[0] || []), x.step]; assert.ok(run(g, { kind, all: [chain] }).length > 0, kind + " " + chain); assert.ok(!/undefined/.test(say(g, x.step).join()), x.step); }
       if (!o.moves.length) break; q = { kind, all: [[...(q.all[0] || []), o.moves[depth % o.moves.length].step]] }; } }
 });
@@ -30,7 +31,9 @@ test("answers read as sentences", () => {
   assert.match(fact(g, id("Marie Curie"), g.items[id("Marie Curie")].out.find(f => f.p === "spouse")), /^Marie Curie married Pierre Curie/);
 });
 test("old dates keep the year people use", () => assert.equal(g.items[id("Cicero")].year, -105));
-test("search ignores accents", () => assert.equal(search(g, "schon")[0].name.includes("Schön"), true));
+test("search ignores accents", () => assert.ok(search(g, "schon").slice(0, 4).some(i => i.name === "Jan Hendrik Schön")));
 test("a bad link is refused", () => assert.throws(() => load(WORLD, { ...data, links: [[0, 0, 9e9]] }), /points at nothing/));
 test("every kind and heading is listed", () => { const at = WORLD.start.flatMap(s => s[1]); assert.deepEqual([...at].sort(), Object.keys(WORLD.kinds).sort()); for (const p of Object.values(WORLD.props)) for (const t of p.group) assert.ok(WORLD.order.includes(t), t); });
 test("the page is current", () => assert.equal(readFileSync(new URL("../web/knowledge_graph.html", import.meta.url), "utf8"), page()));
+test("another way avoids the first route", () => { const a = id("Higgs boson"), b = id("Isaac Newton"), skip = ["country", "field", "prize"], one = connect(g, a, b, skip), two = connect(g, a, b, skip, new Set(one.slice(1, -1).map(f => f.to))); assert.ok(!two || two.length >= one.length); });
+test("search looks in descriptions and can be limited to its matches", () => { const s = search(g, "chemist"); assert.ok(s.length > 100); const among = new Set(s.map(i => i.i)); assert.ok(run(g, { kind: "person", all: [["won"]] }, among).every(h => among.has(h.i))); });

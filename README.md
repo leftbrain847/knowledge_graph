@@ -2,7 +2,7 @@
 
 Build a question by tapping ("elements that were found by a person who studied under a person who found an element") and see the answer with the links that prove it. The engine (`src/engine.mjs`) knows nothing about science, so another world can use it.
 
-Three ways in: ask (the builder only offers steps that lead to an answer), connect two people or things, or look something up and walk its links.
+One view: search or drill down by category (each button shows how many match), narrow with questions, and tap + to add anything to a thread. Each pair of stops is joined by the shortest chain, with "Another way" for a different route, for as many stops as you like.
 
 - `src/world.json`: the facts, a capped slice of Wikidata (CC0). `python3 tools/pull.py` pulls it again; every limit is at the top of that file.
 - `src/science.mjs`: how this world reads: kinds, the short property list with its headings, examples, and two withdrawn findings added by hand.

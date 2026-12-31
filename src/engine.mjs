@@ -48,25 +48,27 @@ function path(g, root, chain, good, at = root, prev = -1, k = 0) {
   }
   return null;
 }
-export function run(g, q) {
+/** among: only these items (a Set), or all of the kind. */
+export function run(g, q, among) {
   const good = q.all.map(c => hopeful(g, c)), out = [];
   for (const i of g.byKind[q.kind] || []) {
+    if (among && !among.has(i)) continue;
     const paths = []; for (let c = 0; c < q.all.length; c++) { const p = path(g, i, q.all[c], good[c]); if (!p) break; paths.push(p); }
     if (paths.length === q.all.length) out.push({ i, paths });
   }
   return out;
 }
-/** What can come next on chain k without a dead end: moves, single items and centuries, each with a rough count of answers it was seen in. */
-export function next(g, q, k, limit = { states: 150, work: 1500000 }) {
-  const chain = q.all[k] || [], steps = chain.map(parse), moves = new Map(), pins = new Map(), spans = new Map(); let work = 0;
+/** What can come next on chain k without a dead end: moves, single items and centuries, each with how many answers it leaves. more: the graph was too big to finish, so counts are "at least". */
+export function next(g, q, k, among, limit = { states: 400, work: 3000000 }) {
+  const chain = q.all[k] || [], steps = chain.map(parse), moves = new Map(), pins = new Map(), spans = new Map(); let work = 0, more = false;
   const lastMove = steps.map(s => !!s.move).lastIndexOf(true), last = steps[steps.length - 1], came = steps[lastMove], tail = steps.slice(lastMove + 1);
   const bump = (m, key, seen) => { if (!seen.has(key)) { seen.add(key); m.set(key, (m.get(key) || 0) + 1); } };
-  for (const { i: root } of run(g, q)) {
+  for (const { i: root } of run(g, q, among)) {
     let states = [[root, -1]];
     for (const s of steps) {
       if (!s.move) { states = states.filter(([at]) => fits(g.items[at], s)); continue; }
       const seen = new Set(), to = [];
-      for (const [at, prev] of states) for (const f of links(g, at, s)) { const key = f.to * 65536 + at; work++; if (f.to !== root && f.to !== prev && !seen.has(key) && to.length < limit.states) { seen.add(key); to.push([f.to, at]); } }
+      for (const [at, prev] of states) for (const f of links(g, at, s)) { const key = f.to * 65536 + at; work++; if (f.to !== root && f.to !== prev && !seen.has(key)) { if (to.length >= limit.states) { more = true; break; } seen.add(key); to.push([f.to, at]); } }
       states = to;
     }
     const seen = new Set();
@@ -79,26 +81,29 @@ export function next(g, q, k, limit = { states: 150, work: 1500000 }) {
         bump(moves, back ? `~${f.p}:${g.items[f.to].kind}` : f.p, seen);
       }
     }
-    if (work > limit.work) break;
+    if (work > limit.work) { more = true; break; }
   }
   const list = m => [...m].map(([step, n]) => ({ step, n })).sort((a, b) => b.n - a.n);
-  return { moves: list(moves), pins: last ? list(pins) : [], spans: spans.size > 1 ? list(spans).sort((a, b) => parse(a.step).from - parse(b.step).from) : [] };
+  return { more, moves: list(moves), pins: last ? list(pins) : [], spans: spans.size > 1 ? list(spans).sort((a, b) => parse(a.step).from - parse(b.step).from) : [] };
 }
-/** The shortest chain between two items, leaving out the kinds in skip, or null. */
-export function connect(g, a, b, skip = []) {
+/** The shortest chain between two items, leaving out the kinds in skip and the items in avoid, or null. */
+export function connect(g, a, b, skip = [], avoid = new Set()) {
   const from = new Map([[a, null]]); let edge = [a];
   while (edge.length && !from.has(b)) {
     const then = [];
     for (const at of edge) for (const [side, back] of [[g.items[at].out, false], [g.items[at].in, true]]) for (const f of side)
-      if (!from.has(f.to) && (f.to === b || !skip.includes(g.items[f.to].kind))) { from.set(f.to, { at, f: { ...f, back } }); then.push(f.to); }
+      if (!from.has(f.to) && (f.to === b || !skip.includes(g.items[f.to].kind) && !avoid.has(f.to))) { from.set(f.to, { at, f: { ...f, back } }); then.push(f.to); }
     edge = then;
   }
   if (!from.has(b)) return null;
   const out = []; for (let s = from.get(b); s; s = from.get(s.at)) out.unshift(s.f); return out;
 }
-/** Items whose name matches, best known first. */
-export function search(g, text, n = 6, only) {
-  const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), t = plain(text.trim()); if (!t) return [];
-  const hit = []; for (const it of only ? only.map(i => g.items[i]) : g.items) { const w = plain(it.name), at = w.indexOf(t); if (at >= 0) hit.push([at === 0 ? 0 : w[at - 1] === " " ? 1 : 2, -(it.out.length + it.in.length), it]); }
-  return hit.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map(h => h[2]);
+const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Every item whose name or description has all the words, best match first: name before description, then best connected. */
+export function search(g, text) {
+  const words = plain(text).split(/\s+/).filter(Boolean); if (!words.length) return [];
+  g.plain ||= g.items.map(it => [plain(it.name), plain(it.about)]); const hit = [];
+  g.items.forEach((it, i) => { const [n, d] = g.plain[i]; if (!words.every(w => n.includes(w) || d.includes(w))) return;
+    const at = n.indexOf(words.join(" ")), rank = at === 0 ? 0 : at > 0 && n[at - 1] === " " ? 1 : words.every(w => n.includes(w)) ? 2 : 3; hit.push([rank, -(it.out.length + it.in.length), it]); });
+  return hit.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(h => h[2]);
 }
